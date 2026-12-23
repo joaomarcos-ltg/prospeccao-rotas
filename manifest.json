@@ -1,0 +1,24 @@
+{
+  "name": "Prospecção & Rotas — LTG",
+  "short_name": "Rotas LTG",
+  "description": "Importador CSV, mapa de visitas, rotas e check-in com foto e GPS.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/ltg-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/ltg-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
