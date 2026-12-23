@@ -421,7 +421,7 @@ function enviarRotaWhatsApp() {
       msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n`;
       msg += `📸 *Registrar Check-in:* ${window.location.href}`;
 
-      const urlWhats = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+      const urlWhats = `https://wa.me/?text=${encodeURIComponent(msg)}`;
       window.open(urlWhats, '_blank');
     }
 
