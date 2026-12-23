@@ -9,32 +9,40 @@
   <!-- Leaflet CSS & JS (Mapa 100% gratuito) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- PapaParse (Leitor de CSV do Instant Data Scraper) -->
+  <!-- PapaParse (Leitor de CSV) -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     #map { height: 100%; min-height: 450px; z-index: 1; }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    .pin-numerado {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; font-weight: 800; font-size: 12px;
+      border: 2px solid #0f172a; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
 
   <!-- Cabeçalho -->
-  <header class="bg-slate-900 border-b border-slate-800 px-6 py-3 flex items-center justify-between">
+  <header class="bg-slate-900 border-b border-slate-800 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-3">
       <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold">
         LT
       </div>
       <div>
-        <h1 class="text-lg font-bold leading-tight text-white">Prospecção & Rotas</h1>
-        <p class="text-xs text-slate-400">Importador CSV + Filtro de Site + Mapa de Visitas</p>
+        <h1 class="text-base md:text-lg font-bold leading-tight text-white">Prospecção & Rotas</h1>
+        <p class="text-[11px] text-slate-400">Importador CSV + Geocoding Real + Check-in com Foto/GPS</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2">
       <button onclick="carregarExemplos()" class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition">
-        📍 Carregar Exemplos (Bauru-SP)
+        📍 Exemplos (Bauru)
+      </button>
+      <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
+        🛰️ Localizar Endereços
       </button>
       <label class="px-3 py-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
         📂 Importar CSV
@@ -43,21 +51,27 @@
     </div>
   </header>
 
+  <!-- Barra de Progresso Geocoding -->
+  <div id="geoProgress" class="hidden bg-sky-950/90 border-b border-sky-800 px-6 py-1.5 text-xs text-sky-200 flex items-center justify-between">
+    <span id="geoStatusText">Localizando endereços no mapa...</span>
+    <span id="geoPercent" class="font-bold">0%</span>
+  </div>
+
   <!-- Conteúdo Principal -->
   <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
     
-    <!-- Painel Lateral Esquerdo: Lista de Leads & Rota -->
+    <!-- Painel Lateral Esquerdo -->
     <aside class="w-full md:w-[420px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-1/2 md:h-full">
       
-      <!-- Resumo e Ações da Rota -->
       <div class="p-4 border-b border-slate-800 bg-slate-900 space-y-3">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Exibindo (<span id="totalLeads">0</span>)
           </span>
-          <span class="text-xs font-semibold text-amber-400">
-            Na rota: <span id="totalRota">0</span>
-          </span>
+          <div class="flex gap-3 text-xs font-semibold">
+            <span class="text-emerald-400">Visitados: <span id="totalVisitados">0</span></span>
+            <span class="text-amber-400">Na rota: <span id="totalRota">0</span></span>
+          </div>
         </div>
 
         <!-- Filtros de Site -->
@@ -83,38 +97,84 @@
         </div>
       </div>
 
-      <!-- Lista Rolável de Leads -->
+      <!-- Lista Rolável -->
       <div id="listaLeads" class="flex-1 overflow-y-auto p-3 space-y-2">
         <div class="text-center py-12 text-slate-500 text-sm">
           <p class="mb-2">Nenhum lead carregado ainda.</p>
-          <p class="text-xs">Clique em <b>"Importar CSV"</b> ou em <b>"Carregar Exemplos (Bauru-SP)"</b> para ver o mapa em ação.</p>
+          <p class="text-xs">Clique em <b>"Importar CSV"</b> ou em <b>"Exemplos (Bauru)"</b>.</p>
         </div>
       </div>
     </aside>
 
-    <!-- Painel Direito: Mapa Interativo -->
+    <!-- Painel Direito: Mapa -->
     <section class="flex-1 relative h-1/2 md:h-full">
       <div id="map"></div>
-      <div id="avisoMapa" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] bg-slate-900/95 border border-slate-700 px-4 py-2 rounded-full text-xs text-slate-200 shadow-lg">
-        Dica: use o filtro <b>"Sem Site"</b> para focar a rota em quem precisa de um site novo.
-      </div>
     </section>
 
   </main>
 
+  <!-- Modal de Check-in (Prova de Visita) -->
+  <div id="modalCheckin" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-white">Registrar Visita (Check-in)</h2>
+          <p id="checkinNomeLead" class="text-xs text-amber-400 font-medium"></p>
+        </div>
+        <button onclick="fecharCheckin()" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <div class="bg-slate-800/70 p-3 rounded-lg text-xs space-y-1">
+          <p class="text-slate-400">📅 Data/Hora: <span id="checkinDataHora" class="text-white font-semibold"></span></p>
+          <p class="text-slate-400">📍 GPS Real: <span id="checkinGPS" class="text-sky-400 font-semibold">Capturando...</span></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">📸 Foto da Fachada (prova de visita)</label>
+          <input type="file" id="checkinFotoInput" accept="image/*" capture="environment" onchange="previewFoto(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400 cursor-pointer" />
+          <img id="checkinFotoPreview" class="hidden mt-2 w-full h-40 object-cover rounded-lg border border-slate-700" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">📝 Observação do Vendedor</label>
+          <textarea id="checkinObs" rows="2" placeholder="Ex: Falei com o dono, pediu orçamento no WhatsApp..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-800 flex gap-2">
+        <button onclick="fecharCheckin()" class="flex-1 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg">Cancelar</button>
+        <button onclick="salvarCheckin()" class="flex-1 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">✅ Confirmar Visita</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // Inicializa o mapa centralizado em Bauru-SP
     const map = L.map('map').setView([-22.3145, -49.0608], 13);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap contributors',
-  maxZoom: 19
-}).addTo(map);
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(map);
 
     let leads = [];
     let markers = [];
     let rotaLine = null;
     let filtroSite = 'todos';
+    let leadCheckinAtual = null;
+    let gpsAtual = null;
+    let fotoBase64Atual = null;
+
+    // Carrega dados salvos localmente se existirem
+    const salvos = localStorage.getItem('ltg_prospeccao_leads');
+    if (salvos) {
+      try { leads = JSON.parse(salvos); } catch (e) { leads = []; }
+      if (leads.length) renderizarTudo();
+    }
+
+    function salvarLocal() {
+      try { localStorage.setItem('ltg_prospeccao_leads', JSON.stringify(leads)); } catch (e) {}
+    }
 
     function setFiltroSite(tipo) {
       filtroSite = tipo;
@@ -128,7 +188,6 @@
         sem: 'py-1.5 text-[11px] font-semibold rounded-md bg-slate-800 text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 transition',
         com: 'py-1.5 text-[11px] font-semibold rounded-md bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition'
       };
-
       document.getElementById('btnFiltroTodos').className = tipo === 'todos' ? estilosAtivo.todos : estilosInativo.todos;
       document.getElementById('btnFiltroSem').className = tipo === 'sem' ? estilosAtivo.sem : estilosInativo.sem;
       document.getElementById('btnFiltroCom').className = tipo === 'com' ? estilosAtivo.com : estilosInativo.com;
@@ -142,20 +201,19 @@
       return s.startsWith('http://') || s.startsWith('https://') ? s : `https://${s}`;
     }
 
-    // Dados de exemplo para testar rapidamente
     function carregarExemplos() {
       leads = [
-        { id: 1, nome: "Moto Tech Oficina", endereco: "Av. Duque de Caxias, 1200 - Bauru, SP", telefone: "(14) 99111-2233", categoria: "Oficina de Motos", site: "", lat: -22.3210, lng: -49.0650, naRota: true },
-        { id: 2, nome: "Bauru Motos Peças", endereco: "Rua Batista de Carvalho, 850 - Bauru, SP", telefone: "(14) 99222-3344", categoria: "Auto/Moto Peças", site: "https://baurumotos.example.com", lat: -22.3245, lng: -49.0715, naRota: false },
-        { id: 3, nome: "Velocidade Duas Rodas", endereco: "Av. Nações Unidas, 2500 - Bauru, SP", telefone: "(14) 99333-4455", categoria: "Oficina de Motos", site: "", lat: -22.3320, lng: -49.0580, naRota: true },
-        { id: 4, nome: "Centro Automotivo Real", endereco: "Av. Getúlio Vargas, 900 - Bauru, SP", telefone: "(14) 99444-5566", categoria: "Mecânica", site: "https://autoreal.example.com", lat: -22.3400, lng: -49.0520, naRota: false },
-        { id: 5, nome: "Motos & Cia Bauru", endereco: "Rua Gustavo Maciel, 1500 - Bauru, SP", telefone: "(14) 99555-6677", categoria: "Oficina de Motos", site: "", lat: -22.3280, lng: -49.0610, naRota: true },
+        { id: 1, nome: "Moto Tech Oficina", endereco: "Av. Duque de Caxias, 1200 - Bauru, SP", telefone: "(14) 99111-2233", categoria: "Oficina de Motos", site: "", lat: -22.3210, lng: -49.0650, geocodificado: true, naRota: true, visitado: false },
+        { id: 2, nome: "Bauru Motos Peças", endereco: "Rua Batista de Carvalho, 850 - Bauru, SP", telefone: "(14) 99222-3344", categoria: "Auto/Moto Peças", site: "https://baurumotos.example.com", lat: -22.3245, lng: -49.0715, geocodificado: true, naRota: false, visitado: false },
+        { id: 3, nome: "Velocidade Duas Rodas", endereco: "Av. Nações Unidas, 2500 - Bauru, SP", telefone: "(14) 99333-4455", categoria: "Oficina de Motos", site: "", lat: -22.3320, lng: -49.0580, geocodificado: true, naRota: true, visitado: false },
+        { id: 4, nome: "Centro Automotivo Real", endereco: "Av. Getúlio Vargas, 900 - Bauru, SP", telefone: "(14) 99444-5566", categoria: "Mecânica", site: "https://autoreal.example.com", lat: -22.3400, lng: -49.0520, geocodificado: true, naRota: false, visitado: false },
+        { id: 5, nome: "Motos & Cia Bauru", endereco: "Rua Gustavo Maciel, 1500 - Bauru, SP", telefone: "(14) 99555-6677", categoria: "Oficina de Motos", site: "", lat: -22.3280, lng: -49.0610, geocodificado: true, naRota: true, visitado: false },
       ];
-      document.getElementById('avisoMapa').classList.remove('hidden');
+      document.getElementById('btnGeocoding').classList.add('hidden');
+      salvarLocal();
       renderizarTudo();
     }
 
-    // Importa CSV exportado do Instant Data Scraper
     function importarCSV(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -185,25 +243,72 @@
             site: (colSite && row[colSite]) ? normalizarUrl(String(row[colSite])) : "",
             lat: -22.3145 + (Math.random() - 0.5) * 0.04,
             lng: -49.0608 + (Math.random() - 0.5) * 0.04,
-            naRota: false
+            geocodificado: false,
+            naRota: false,
+            visitado: false
           }));
 
-          alert(`${leads.length} leads importados do CSV! (${leads.filter(l => !l.site).length} sem site identificado).`);
+          document.getElementById('btnGeocoding').classList.remove('hidden');
+          salvarLocal();
           renderizarTudo();
+          alert(`${leads.length} leads importados! Clique no botão azul "🛰️ Localizar Endereços" no topo para posicionar cada pino na rua exata.`);
         }
       });
+    }
+
+    // Geocodificação real gratuita via Nominatim (OpenStreetMap)
+    async function geocodificarTodos() {
+      const pendentes = leads.filter(l => !l.geocodificado && l.endereco && l.endereco !== "Endereço não informado");
+      if (!pendentes.length) {
+        alert("Todos os endereços já foram localizados!");
+        return;
+      }
+
+      const bar = document.getElementById('geoProgress');
+      const txt = document.getElementById('geoStatusText');
+      const pct = document.getElementById('geoPercent');
+      bar.classList.remove('hidden');
+
+      for (let i = 0; i < pendentes.length; i++) {
+        const lead = pendentes[i];
+        txt.innerText = `Localizando ${i + 1}/${pendentes.length}: ${lead.nome}...`;
+        pct.innerText = `${Math.round(((i + 1) / pendentes.length) * 100)}%`;
+
+        try {
+          const q = encodeURIComponent(lead.endereco);
+          const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+          const data = await resp.json();
+          if (data && data.length > 0) {
+            lead.lat = parseFloat(data[0].lat);
+            lead.lng = parseFloat(data[0].lon);
+            lead.geocodificado = true;
+          }
+        } catch (err) {
+          console.warn("Falha ao geocodificar:", lead.nome, err);
+        }
+
+        // Respeita limite gratuito de ~1 req/seg do Nominatim
+        await new Promise(r => setTimeout(r, 1100));
+        renderizarTudo();
+      }
+
+      salvarLocal();
+      txt.innerText = "✅ Localização concluída!";
+      setTimeout(() => bar.classList.add('hidden'), 3000);
     }
 
     function toggleRota(id) {
       const lead = leads.find(l => l.id === id);
       if (lead) {
         lead.naRota = !lead.naRota;
+        salvarLocal();
         renderizarTudo();
       }
     }
 
     function limparRota() {
       leads.forEach(l => l.naRota = false);
+      salvarLocal();
       renderizarTudo();
     }
 
@@ -213,10 +318,72 @@
         alert("Marque pelo menos 1 lead na lista para traçar a rota.");
         return;
       }
-
       const destinos = selecionados.map(l => encodeURIComponent(l.endereco || `${l.lat},${l.lng}`)).join('/');
-      const url = `https://www.google.com/maps/dir/${destinos}`;
-      window.open(url, '_blank');
+      window.open(`https://www.google.com/maps/dir/${destinos}`, '_blank');
+    }
+
+    // --- Check-in de Visita ---
+    function abrirCheckin(id) {
+      const lead = leads.find(l => l.id === id);
+      if (!lead) return;
+      leadCheckinAtual = lead;
+      fotoBase64Atual = null;
+      gpsAtual = null;
+
+      document.getElementById('checkinNomeLead').innerText = lead.nome;
+      document.getElementById('checkinDataHora').innerText = new Date().toLocaleString('pt-BR');
+      document.getElementById('checkinObs').value = lead.checkinObs || '';
+      document.getElementById('checkinFotoPreview').classList.add('hidden');
+      document.getElementById('checkinFotoInput').value = '';
+      document.getElementById('checkinGPS').innerText = "Capturando...";
+      document.getElementById('modalCheckin').classList.remove('hidden');
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+            document.getElementById('checkinGPS').innerText = gpsAtual;
+          },
+          () => {
+            gpsAtual = "GPS não autorizado no navegador";
+            document.getElementById('checkinGPS').innerText = gpsAtual;
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      } else {
+        gpsAtual = "Não suportado";
+        document.getElementById('checkinGPS').innerText = gpsAtual;
+      }
+    }
+
+    function fecharCheckin() {
+      document.getElementById('modalCheckin').classList.add('hidden');
+    }
+
+    function previewFoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        fotoBase64Atual = e.target.result;
+        const img = document.getElementById('checkinFotoPreview');
+        img.src = fotoBase64Atual;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function salvarCheckin() {
+      if (!leadCheckinAtual) return;
+      leadCheckinAtual.visitado = true;
+      leadCheckinAtual.checkinData = new Date().toLocaleString('pt-BR');
+      leadCheckinAtual.checkinGPS = gpsAtual || 'N/A';
+      leadCheckinAtual.checkinObs = document.getElementById('checkinObs').value;
+      if (fotoBase64Atual) leadCheckinAtual.checkinFoto = fotoBase64Atual;
+
+      salvarLocal();
+      fecharCheckin();
+      renderizarTudo();
     }
 
     function renderizarTudo() {
@@ -227,8 +394,10 @@
         return true;
       });
 
+      const naRotaLista = leads.filter(l => l.naRota);
       document.getElementById('totalLeads').innerText = filtrados.length;
-      document.getElementById('totalRota').innerText = leads.filter(l => l.naRota).length;
+      document.getElementById('totalRota').innerText = naRotaLista.length;
+      document.getElementById('totalVisitados').innerText = leads.filter(l => l.visitado).length;
 
       markers.forEach(m => map.removeLayer(m));
       markers = [];
@@ -239,59 +408,82 @@
         return;
       }
 
-      lista.innerHTML = filtrados.map(lead => `
-        <div class="p-3 rounded-lg border transition ${lead.naRota ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600'}">
+      lista.innerHTML = filtrados.map(lead => {
+        const ordemRota = naRotaLista.findIndex(r => r.id === lead.id);
+        return `
+        <div class="p-3 rounded-lg border transition ${lead.visitado ? 'bg-emerald-950/30 border-emerald-700/50' : (lead.naRota ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600')}">
           <div class="flex items-start gap-3">
             <input type="checkbox" ${lead.naRota ? 'checked' : ''} onchange="toggleRota(${lead.id})" class="mt-1 accent-amber-500 w-4 h-4 cursor-pointer" />
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-sm font-semibold text-white truncate">${lead.nome}</h3>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 shrink-0">${lead.categoria}</span>
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5 truncate">${lead.endereco}</p>
-              <div class="flex items-center justify-between mt-1.5 gap-2">
-                <span class="text-xs text-emerald-400 font-medium">${lead.telefone}</span>
-                ${lead.site
-                  ? `<a href="${lead.site}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 truncate max-w-[140px]">🌐 Abrir site</a>`
-                  : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">🎯 SEM SITE</span>`
+                <h3 class="text-sm font-semibold text-white truncate">
+                  ${ordemRota >= 0 ? `<span class="inline-block mr-1 px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[10px] font-black">${ordemRota + 1}</span>` : ''}
+                  ${lead.nome}
+                </h3>
+                ${lead.visitado
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold shrink-0">✅ VISITADO</span>`
+                  : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 shrink-0">${lead.categoria}</span>`
                 }
               </div>
+              <p class="text-xs text-slate-400 mt-0.5 truncate">${lead.endereco}</p>
+              <div class="flex items-center justify-between mt-2 gap-2">
+                <span class="text-xs text-emerald-400 font-medium">${lead.telefone}</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">
+                    📸 Check-in
+                  </button>
+                  ${lead.site
+                    ? `<a href="${lead.site}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">🌐 Site</a>`
+                    : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">🎯 SEM SITE</span>`
+                  }
+                </div>
+              </div>
+              ${lead.visitado && lead.checkinData ? `<p class="text-[10px] text-emerald-300/80 mt-1.5">Visita em: ${lead.checkinData} ${lead.checkinGPS ? `• GPS: ${lead.checkinGPS}` : ''}</p>` : ''}
             </div>
           </div>
         </div>
-      `).join('');
+      `}).join('');
 
       const coordsRota = [];
       filtrados.forEach(lead => {
-        const cor = lead.naRota ? '#f59e0b' : (lead.site ? '#10b981' : '#f43f5e');
-        const marker = L.circleMarker([lead.lat, lead.lng], {
-          radius: lead.naRota ? 9 : 7,
-          fillColor: cor,
-          color: '#0f172a',
-          weight: 2,
-          opacity: 1,
-          fillOpacity: 0.9
-        }).addTo(map);
+        const ordemRota = naRotaLista.findIndex(r => r.id === lead.id);
+        const cor = lead.visitado ? '#10b981' : (lead.naRota ? '#f59e0b' : (lead.site ? '#0ea5e9' : '#f43f5e'));
+
+        let marker;
+        if (ordemRota >= 0) {
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="pin-numerado" style="width:26px;height:26px;background:${cor};color:#0f172a;">${ordemRota + 1}</div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          });
+          marker = L.marker([lead.lat, lead.lng], { icon }).addTo(map);
+        } else {
+          marker = L.circleMarker([lead.lat, lead.lng], {
+            radius: 7, fillColor: cor, color: '#0f172a', weight: 2, opacity: 1, fillOpacity: 0.9
+          }).addTo(map);
+        }
 
         marker.bindPopup(`
-          <div style="color:#0f172a; min-width:170px;">
+          <div style="color:#0f172a; min-width:180px;">
             <strong>${lead.nome}</strong><br/>
             <small>${lead.endereco}</small><br/>
             <span style="color:#059669; font-weight:bold;">${lead.telefone}</span><br/>
-            ${lead.site
-              ? `<a href="${lead.site}" target="_blank" style="display:inline-block; margin-top:4px; font-size:11px; color:#0284c7;">🌐 Visitar site atual</a><br/>`
-              : `<span style="display:inline-block; margin-top:4px; font-size:11px; color:#e11d48; font-weight:bold;">🎯 Sem site (Oportunidade!)</span><br/>`
-            }
-            <button onclick="toggleRota(${lead.id})" style="margin-top:6px; padding:4px 8px; background:#0f172a; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px;">
-              ${lead.naRota ? 'Remover da Rota' : 'Adicionar à Rota'}
-            </button>
+            <div style="display:flex; gap:4px; margin-top:6px;">
+              <button onclick="toggleRota(${lead.id})" style="flex:1; padding:4px 6px; background:#0f172a; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px;">
+                ${lead.naRota ? 'Tirar da Rota' : 'Pôr na Rota'}
+              </button>
+              <button onclick="abrirCheckin(${lead.id})" style="flex:1; padding:4px 6px; background:#059669; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px;">
+                📸 Check-in
+              </button>
+            </div>
           </div>
         `);
 
         markers.push(marker);
-        if (lead.naRota) coordsRota.push([lead.lat, lead.lng]);
       });
 
+      naRotaLista.forEach(lead => coordsRota.push([lead.lat, lead.lng]));
       if (coordsRota.length > 1) {
         rotaLine = L.polyline(coordsRota, { color: '#f59e0b', weight: 3, dashArray: '6, 6' }).addTo(map);
       }
