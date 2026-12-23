@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prospecção & Rotas — Legião Técnica</title>
+  <title>Prospecção & Rotas — Legião Técnica Group</title>
+  <link rel="icon" type="image/png" href="ltg-logo.png" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Leaflet CSS & JS (Mapa 100% gratuito) -->
+  <!-- Leaflet CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <!-- PapaParse (Leitor de CSV) -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
-    #map { height: 100%; min-height: 450px; z-index: 1; }
+    #map { height: 100%; min-height: 400px; z-index: 1; }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -23,39 +24,61 @@
       transition: transform 0.15s;
     }
     .pin-numerado:hover { transform: scale(1.15); }
+    .lang-btn.active {
+      background: #f59e0b; color: #020617; font-weight: 800;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
 
-  <!-- Cabeçalho -->
-  <header class="bg-slate-900 border-b border-slate-800 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+  <!-- Cabeçalho Oficial LTG -->
+  <header class="bg-slate-900 border-b border-slate-800 px-3 md:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <!-- Logo + Título -->
     <div class="flex items-center gap-3">
-      <!-- Clique 3x no ícone LT para ativar/desativar o Modo Admin -->
-      <div id="logoLT" onclick="cliqueLogoSecreto()" title="Legião Técnica" class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold select-none cursor-pointer">
-        LT
+      <!-- Clique 3x no logo LTG para ativar/desativar o Modo Admin -->
+      <div id="logoLT" onclick="cliqueLogoSecreto()" title="Legião Técnica Group" class="w-11 h-11 rounded-full bg-slate-950/60 border border-amber-400/30 flex items-center justify-center p-0.5 cursor-pointer select-none shrink-0 hover:border-amber-400/70 transition">
+        <img src="ltg-logo.png" alt="Logo LTG" class="w-full h-full object-contain rounded-full" />
       </div>
       <div>
-        <h1 class="text-base md:text-lg font-bold leading-tight text-white flex items-center gap-2">
-          Prospecção & Rotas
+        <h1 class="text-sm md:text-base font-bold leading-tight text-white flex items-center gap-2">
+          <span data-i18n="appTitle">Prospecção & Rotas</span>
           <span id="badgeAdmin" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 font-semibold">ADMIN</span>
         </h1>
-        <p class="text-[11px] text-slate-400">Importador CSV + Mapa de Visitas + Check-in com Foto/GPS</p>
+        <p class="text-[11px] text-amber-400/90 font-medium tracking-wide" data-i18n="appSub">Legião Técnica Group • Gestão Comercial</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
-        🛰️ Localizar Endereços
+    <!-- Navegação + Idiomas + Ações -->
+    <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
+      <a href="https://legiaotecnica.br" target="_blank" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-200 transition">
+        🏠 <span data-i18n="navHome">Home</span>
+      </a>
+      <button onclick="abrirModalManual()" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-amber-300 transition">
+        📖 <span data-i18n="navManual">Manual</span>
       </button>
-      <label class="px-3 py-1.5 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
-        📂 Importar CSV
+      <a href="https://apps.legiaotecnica.br" target="_blank" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-200 transition">
+        ← <span data-i18n="navApps">Central de Apps</span>
+      </a>
+
+      <!-- Seletor de Idiomas (PT / EN / ES) -->
+      <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg p-0.5">
+        <button onclick="setIdioma('pt')" id="lang-pt" class="lang-btn active px-2 py-1 text-[10px] rounded-md transition" title="Português">🇧🇷 PT</button>
+        <button onclick="setIdioma('en')" id="lang-en" class="lang-btn px-2 py-1 text-[10px] rounded-md text-slate-300 hover:text-white transition" title="English">🇺🇸 EN</button>
+        <button onclick="setIdioma('es')" id="lang-es" class="lang-btn px-2 py-1 text-[10px] rounded-md text-slate-300 hover:text-white transition" title="Español">🇪🇸 ES</button>
+      </div>
+
+      <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
+        🛰️ <span data-i18n="btnGeo">Localizar Endereços</span>
+      </button>
+      <label class="px-3 py-1.5 text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
+        📂 <span data-i18n="btnImport">Importar CSV</span>
         <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importarCSV(event)" />
       </label>
     </div>
   </header>
 
   <!-- Barra de Progresso Geocoding -->
-  <div id="geoProgress" class="hidden bg-sky-950/90 border-b border-sky-800 px-6 py-1.5 text-xs text-sky-200 flex items-center justify-between">
+  <div id="geoProgress" class="hidden bg-sky-950/90 border-b border-sky-800 px-6 py-1.5 text-xs text-sky-200 flex items-center justify-between shrink-0">
     <span id="geoStatusText">Localizando endereços no mapa...</span>
     <span id="geoPercent" class="font-bold">0%</span>
   </div>
@@ -64,16 +87,16 @@
   <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
     
     <!-- Painel Lateral Esquerdo -->
-    <aside class="w-full md:w-[420px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-1/2 md:h-full">
+    <aside class="w-full md:w-[410px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-1/2 md:h-full">
       
-      <div class="p-4 border-b border-slate-800 bg-slate-900 space-y-3">
+      <div class="p-3.5 border-b border-slate-800 bg-slate-900 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Exibindo (<span id="totalLeads">0</span>)
+            <span data-i18n="showing">Exibindo</span> (<span id="totalLeads">0</span>)
           </span>
           <div class="flex gap-3 text-xs font-semibold">
-            <span class="text-emerald-400">Visitados: <span id="totalVisitados">0</span></span>
-            <span class="text-amber-400">Na rota: <span id="totalRota">0</span></span>
+            <span class="text-emerald-400"><span data-i18n="visited">Visitados</span>: <span id="totalVisitados">0</span></span>
+            <span class="text-amber-400"><span data-i18n="inRoute">Na rota</span>: <span id="totalRota">0</span></span>
           </div>
         </div>
 
@@ -93,29 +116,28 @@
         <div class="space-y-1.5">
           <div class="flex gap-2">
             <button onclick="abrirRotaGoogleMaps()" class="flex-1 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition">
-              🗺️ Google Maps
+              🗺️ <span data-i18n="btnMaps">Google Maps</span>
             </button>
             <button onclick="limparRota()" class="px-3 py-2 text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition">
-              Limpar
+              <span data-i18n="btnClear">Limpar</span>
             </button>
           </div>
           <div class="flex gap-2">
             <button onclick="enviarRotaWhatsApp()" class="flex-1 py-1.5 text-xs font-semibold bg-green-600/20 hover:bg-green-600/30 text-green-400 border border-green-500/30 rounded-lg transition">
-              📲 Enviar no WhatsApp
+              📲 <span data-i18n="btnWhats">Enviar no WhatsApp</span>
             </button>
             <button onclick="imprimirRota()" class="flex-1 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition">
-              🖨️ Imprimir / PDF
+              🖨️ <span data-i18n="btnPrint">Imprimir / PDF</span>
             </button>
           </div>
         </div>
-
-      <!-- Lista Rolável -->
       </div>
 
+      <!-- Lista Rolável -->
       <div id="listaLeads" class="flex-1 overflow-y-auto p-3 space-y-2">
         <div class="text-center py-12 text-slate-500 text-sm">
-          <p class="mb-2">Nenhum lead carregado ainda.</p>
-          <p class="text-xs">Clique em <b>"Importar CSV"</b> no topo para carregar sua lista.</p>
+          <p class="mb-2" data-i18n="emptyTitle">Nenhum lead carregado ainda.</p>
+          <p class="text-xs" data-i18n="emptyHint">Clique em <b>"Importar CSV"</b> no topo para carregar sua lista.</p>
         </div>
       </div>
     </aside>
@@ -127,12 +149,30 @@
 
   </main>
 
+  <!-- Rodapé Oficial LTG + Jurídico -->
+  <footer class="bg-slate-900 border-t border-slate-800 px-4 py-2 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div>
+      <span data-i18n="footerDev">Desenvolvido por</span>
+      <a href="https://legiaotecnica.br" target="_blank" class="font-bold text-amber-400 hover:text-amber-300 transition">Legião Técnica Group</a>
+      <span class="hidden sm:inline text-slate-500">• © 2026</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button onclick="abrirModalLegal('lgpd')" class="hover:text-amber-400 transition">LGPD</button>
+      <span class="text-slate-700">•</span>
+      <button onclick="abrirModalLegal('termos')" class="hover:text-amber-400 transition" data-i18n="legalTerms">Termos de Uso</button>
+      <span class="text-slate-700">•</span>
+      <button onclick="abrirModalLegal('privacidade')" class="hover:text-amber-400 transition" data-i18n="legalPrivacy">Política de Privacidade</button>
+      <span class="text-slate-700">•</span>
+      <button onclick="abrirModalLegal('cookies')" class="hover:text-amber-400 transition" data-i18n="legalCookies">Política de Cookies</button>
+    </div>
+  </footer>
+
   <!-- Modal de Check-in -->
   <div id="modalCheckin" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-bold text-white">Registrar Visita (Check-in)</h2>
+          <h2 class="text-sm font-bold text-white" data-i18n="checkinTitle">Registrar Visita (Check-in)</h2>
           <p id="checkinNomeLead" class="text-xs text-amber-400 font-medium"></p>
         </div>
         <button onclick="fecharCheckin()" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
@@ -145,26 +185,153 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">📸 Foto da Fachada (prova de visita)</label>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="checkinPhoto">📸 Foto da Fachada (prova de visita)</label>
           <input type="file" id="checkinFotoInput" accept="image/*" capture="environment" onchange="previewFoto(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400 cursor-pointer" />
           <img id="checkinFotoPreview" class="hidden mt-2 w-full h-40 object-cover rounded-lg border border-slate-700" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">📝 Observação do Vendedor</label>
-          <textarea id="checkinObs" rows="2" placeholder="Ex: Falei com o dono, pediu orçamento no WhatsApp..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="checkinNotes">📝 Observação do Vendedor</label>
+          <textarea id="checkinObs" rows="2" placeholder="Ex: Falei com o responsável, pediu orçamento no WhatsApp..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
         </div>
       </div>
 
       <div class="p-4 border-t border-slate-800 flex gap-2">
-        <button onclick="fecharCheckin()" class="flex-1 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg">Cancelar</button>
-        <button onclick="salvarCheckin()" class="flex-1 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">✅ Confirmar Visita</button>
+        <button onclick="fecharCheckin()" class="flex-1 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg" data-i18n="btnCancel">Cancelar</button>
+        <button onclick="salvarCheckin()" class="flex-1 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg" data-i18n="btnConfirm">✅ Confirmar Visita</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Manual Rápido -->
+  <div id="modalManual" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-amber-400">📖 Manual Rápido — Prospecção & Rotas</h2>
+        <button onclick="document.getElementById('modalManual').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+      <div class="p-4 space-y-2.5 text-xs text-slate-300 leading-relaxed max-h-[65vh] overflow-y-auto">
+        <p><b class="text-white">1. Importar Leads:</b> Clique em <b>Importar CSV</b> e selecione a planilha exportada do Google Maps (via Instant Data Scraper) ou qualquer CSV com nome, endereço e telefone.</p>
+        <p><b class="text-white">2. Montar a Rota:</b> Marque a caixinha ao lado das empresas desejadas. Os pinos da rota ficam <b>laranja</b> e conectados por linha tracejada no mapa.</p>
+        <p><b class="text-white">3. Enviar ao Vendedor:</b> Clique em <b>Enviar no WhatsApp</b> para mandar a lista formatada + link do Google Maps + link de Check-in, ou em <b>Imprimir / PDF</b> para gerar uma folha A4 limpa.</p>
+        <p><b class="text-white">4. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar foto da fachada, GPS e observações. O pino ficará <b>verde</b>.</p>
+        <p class="pt-2 text-[11px] text-slate-400 border-t border-slate-800">💡 <i>Nota: Nesta versão os dados ficam salvos localmente no navegador. Em breve haverá sincronização em nuvem (painel do coordenador).</i></p>
+      </div>
+      <div class="p-3 border-t border-slate-800 text-right">
+        <button onclick="document.getElementById('modalManual').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Documentos Legais (LGPD / Termos / Privacidade / Cookies) -->
+  <div id="modalLegal" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 id="legalTitle" class="text-sm font-bold text-amber-400">Documento Legal</h2>
+        <button onclick="document.getElementById('modalLegal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+      <div id="legalBody" class="p-4 text-xs text-slate-300 leading-relaxed space-y-2 max-h-[65vh] overflow-y-auto"></div>
+      <div class="p-3 border-t border-slate-800 text-right">
+        <button onclick="document.getElementById('modalLegal').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg">Fechar</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Senha do Modo Admin (troque pelo que preferir!)
+    // ======== Dicionário de Idiomas (PT / EN / ES) ========
+    const i18n = {
+      pt: {
+        appTitle: 'Prospecção & Rotas',
+        appSub: 'Legião Técnica Group • Gestão Comercial',
+        navHome: 'Home', navManual: 'Manual', navApps: 'Central de Apps',
+        btnGeo: 'Localizar Endereços', btnImport: 'Importar CSV',
+        showing: 'Exibindo', visited: 'Visitados', inRoute: 'Na rota',
+        btnMaps: 'Google Maps', btnClear: 'Limpar',
+        btnWhats: 'Enviar no WhatsApp', btnPrint: 'Imprimir / PDF',
+        emptyTitle: 'Nenhum lead carregado ainda.',
+        emptyHint: 'Clique em <b>"Importar CSV"</b> no topo para carregar sua lista.',
+        footerDev: 'Desenvolvido por',
+        legalTerms: 'Termos de Uso', legalPrivacy: 'Política de Privacidade', legalCookies: 'Política de Cookies',
+        checkinTitle: 'Registrar Visita (Check-in)', checkinPhoto: '📸 Foto da Fachada (prova de visita)',
+        checkinNotes: '📝 Observação do Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
+      },
+      en: {
+        appTitle: 'Prospecting & Routes',
+        appSub: 'Legião Técnica Group • Sales Management',
+        navHome: 'Home', navManual: 'Guide', navApps: 'Apps Hub',
+        btnGeo: 'Locate Addresses', btnImport: 'Import CSV',
+        showing: 'Showing', visited: 'Visited', inRoute: 'In route',
+        btnMaps: 'Google Maps', btnClear: 'Clear',
+        btnWhats: 'Send on WhatsApp', btnPrint: 'Print / PDF',
+        emptyTitle: 'No leads loaded yet.',
+        emptyHint: 'Click <b>"Import CSV"</b> at the top to load your list.',
+        footerDev: 'Developed by',
+        legalTerms: 'Terms of Use', legalPrivacy: 'Privacy Policy', legalCookies: 'Cookie Policy',
+        checkinTitle: 'Log Visit (Check-in)', checkinPhoto: '📸 Storefront Photo (proof of visit)',
+        checkinNotes: '📝 Sales Rep Notes', btnCancel: 'Cancel', btnConfirm: '✅ Confirm Visit'
+      },
+      es: {
+        appTitle: 'Prospección & Rutas',
+        appSub: 'Legião Técnica Group • Gestión Comercial',
+        navHome: 'Inicio', navManual: 'Manual', navApps: 'Central de Apps',
+        btnGeo: 'Ubicar Direcciones', btnImport: 'Importar CSV',
+        showing: 'Mostrando', visited: 'Visitados', inRoute: 'En ruta',
+        btnMaps: 'Google Maps', btnClear: 'Limpiar',
+        btnWhats: 'Enviar por WhatsApp', btnPrint: 'Imprimir / PDF',
+        emptyTitle: 'Aún no hay prospectos cargados.',
+        emptyHint: 'Haz clic en <b>"Importar CSV"</b> arriba para cargar tu lista.',
+        footerDev: 'Desarrollado por',
+        legalTerms: 'Términos de Uso', legalPrivacy: 'Política de Privacidad', legalCookies: 'Política de Cookies',
+        checkinTitle: 'Registrar Visita (Check-in)', checkinPhoto: '📸 Foto de la Fachada (prueba de visita)',
+        checkinNotes: '📝 Notas del Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
+      }
+    };
+
+    function setIdioma(lang) {
+      localStorage.setItem('ltg_lang', lang);
+      ['pt', 'en', 'es'].forEach(l => {
+        document.getElementById('lang-' + l).classList.toggle('active', l === lang);
+      });
+      const dict = i18n[lang] || i18n.pt;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+    }
+
+    // ======== Modais: Manual e Jurídico ========
+    function abrirModalManual() {
+      document.getElementById('modalManual').classList.remove('hidden');
+    }
+
+    const textosLegais = {
+      lgpd: {
+        titulo: 'LGPD — Lei Geral de Proteção de Dados',
+        texto: '<p>Em conformidade com a Lei nº 13.709/2018 (LGPD), o aplicativo <b>Prospecção & Rotas</b> da <b>Legião Técnica Group</b> opera com foco em privacidade e minimização de dados.</p><p>Os registros de empresas, fotos de check-in e coordenadas inseridos pelo usuário ficam armazenados localmente no navegador (<i>localStorage</i>), não sendo vendidos ou compartilhados com terceiros pela LTG.</p>'
+      },
+      termos: {
+        titulo: 'Termos de Uso',
+        texto: '<p>Ao utilizar esta ferramenta, você concorda em importar e utilizar dados comerciais de forma ética e legal, respeitando a legislação vigente.</p><p>O aplicativo é fornecido "como está", sem garantia de disponibilidade ininterrupta de serviços de terceiros (como OpenStreetMap, Nominatim, WhatsApp ou Google Maps).</p>'
+      },
+      privacidade: {
+        titulo: 'Política de Privacidade',
+        texto: '<p>Não coletamos senhas, dados bancários ou informações pessoais sensíveis nesta aplicação.</p><p>A permissão de <b>Localização (GPS)</b> e <b>Câmera</b> é solicitada exclusivamente no momento em que o usuário aciona o botão <i>Check-in</i>, permanecendo sob controle total do dispositivo.</p>'
+      },
+      cookies: {
+        titulo: 'Política de Cookies & Armazenamento Local',
+        texto: '<p>Este aplicativo utiliza apenas o armazenamento local essencial do navegador (<i>localStorage</i>) para manter sua lista de leads, check-ins e preferência de idioma (PT/EN/ES) salvos entre sessões.</p><p>Não utilizamos cookies de rastreamento publicitário de terceiros.</p>'
+      }
+    };
+
+    function abrirModalLegal(tipo) {
+      const doc = textosLegais[tipo];
+      if (!doc) return;
+      document.getElementById('legalTitle').innerText = doc.titulo;
+      document.getElementById('legalBody').innerHTML = doc.texto;
+      document.getElementById('modalLegal').classList.remove('hidden');
+    }
+
+    // ======== Modo Admin Secreto (3 cliques no logo LTG ou Ctrl+Shift+L) ========
     const SENHA_ADMIN = 'legiao2026';
     let modoAdmin = false;
     let cliquesLogo = 0;
@@ -179,7 +346,6 @@
         renderizarTudo();
         return;
       }
-
       const tentativa = prompt('Acesso restrito — digite a chave:');
       if (tentativa === SENHA_ADMIN) {
         modoAdmin = true;
@@ -199,7 +365,6 @@
       }
     }
 
-    // Atalho de teclado opcional: Ctrl + Shift + L
     document.addEventListener('keydown', e => {
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'l') {
         e.preventDefault();
@@ -207,8 +372,8 @@
       }
     });
 
-    const map = L.map('map').setView([-22.3145, -49.0608], 13);
-
+    // ======== Mapa (centralizado inicialmente em Lins-SP) ========
+    const map = L.map('map').setView([-21.6749, -49.7429], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
@@ -234,19 +399,19 @@
 
     function setFiltroSite(tipo) {
       filtroSite = tipo;
-      const estilosAtivo = {
+      const ativos = {
         todos: 'py-1.5 text-[11px] font-semibold rounded-md bg-amber-500 text-slate-950 transition',
         sem: 'py-1.5 text-[11px] font-semibold rounded-md bg-rose-500 text-white transition',
         com: 'py-1.5 text-[11px] font-semibold rounded-md bg-emerald-500 text-slate-950 transition'
       };
-      const estilosInativo = {
+      const inativos = {
         todos: 'py-1.5 text-[11px] font-semibold rounded-md bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition',
         sem: 'py-1.5 text-[11px] font-semibold rounded-md bg-slate-800 text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 transition',
         com: 'py-1.5 text-[11px] font-semibold rounded-md bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition'
       };
-      document.getElementById('btnFiltroTodos').className = tipo === 'todos' ? estilosAtivo.todos : estilosInativo.todos;
-      document.getElementById('btnFiltroSem').className = tipo === 'sem' ? estilosAtivo.sem : estilosInativo.sem;
-      document.getElementById('btnFiltroCom').className = tipo === 'com' ? estilosAtivo.com : estilosInativo.com;
+      document.getElementById('btnFiltroTodos').className = tipo === 'todos' ? ativos.todos : inativos.todos;
+      document.getElementById('btnFiltroSem').className = tipo === 'sem' ? ativos.sem : inativos.sem;
+      document.getElementById('btnFiltroCom').className = tipo === 'com' ? ativos.com : inativos.com;
       renderizarTudo();
     }
 
@@ -260,10 +425,7 @@
     function extrairCoordenadasMaps(url) {
       if (!url) return null;
       const match = String(url).match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-      if (match) {
-        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
-      }
-      return null;
+      return match ? { lat: parseFloat(match[1]), lng: parseFloat(match[2]) } : null;
     }
 
     function importarCSV(event) {
@@ -281,7 +443,6 @@
           const acharColuna = (termos, fallback = null) =>
             chaves.find(c => termos.some(t => c.toLowerCase() === t || c.toLowerCase().includes(t))) || fallback;
 
-          // Compatível com planilhas comuns E com as colunas exatas do Instant Data Scraper (Google Maps)
           const colNome = acharColuna(['xxvwce', 'nome', 'name', 'title', 'empresa', 'qbf1pd'], chaves[0]);
           const colEnd  = acharColuna(['w4efsd 4', 'ender', 'address', 'rua', 'local']);
           const colTel  = acharColuna(['usdlk', 'tel', 'phone', 'fone', 'whats']);
@@ -289,14 +450,12 @@
           const colSite = acharColuna(['lcr4fd href', 'site', 'web', 'url', 'link', 'dominio']);
           const colMaps = acharColuna(['hfpxzc href', 'maps']);
 
-          // Filtra linhas vazias
           const validas = rows.filter(r => r[colNome] && String(r[colNome]).trim() !== '');
-
           let comCoordsReais = 0;
+
           leads = validas.slice(0, 200).map((row, index) => {
             const coords = colMaps ? extrairCoordenadasMaps(row[colMaps]) : null;
             if (coords) comCoordsReais++;
-
             return {
               id: Date.now() + index,
               nome: String(row[colNome]).trim(),
@@ -304,8 +463,8 @@
               telefone: (colTel && row[colTel]) ? String(row[colTel]).trim() : "Sem telefone",
               categoria: (colCat && row[colCat]) ? String(row[colCat]).trim() : "Lead Importado",
               site: (colSite && row[colSite]) ? normalizarUrl(String(row[colSite])) : "",
-              lat: coords ? coords.lat : -22.3145 + (Math.random() - 0.5) * 0.04,
-              lng: coords ? coords.lng : -49.0608 + (Math.random() - 0.5) * 0.04,
+              lat: coords ? coords.lat : -21.6749 + (Math.random() - 0.5) * 0.03,
+              lng: coords ? coords.lng : -49.7429 + (Math.random() - 0.5) * 0.03,
               geocodificado: !!coords,
               naRota: false,
               visitado: false
@@ -314,21 +473,16 @@
 
           const precisaGeocoding = leads.some(l => !l.geocodificado);
           document.getElementById('btnGeocoding').classList.toggle('hidden', !precisaGeocoding);
-
           salvarLocal();
           renderizarTudo();
-          alert(`${leads.length} leads importados! (${comCoordsReais} já posicionados automaticamente pelas coordenadas exatas do Google Maps!).`);
+          alert(`${leads.length} leads importados! (${comCoordsReais} posicionados pelas coordenadas exatas do Google Maps!).`);
         }
       });
     }
 
     async function geocodificarTodos() {
       const pendentes = leads.filter(l => !l.geocodificado && l.endereco && l.endereco !== "Endereço não informado");
-      if (!pendentes.length) {
-        alert("Todos os endereços já foram localizados!");
-        return;
-      }
-
+      if (!pendentes.length) return alert("Todos os endereços já foram localizados!");
       const bar = document.getElementById('geoProgress');
       const txt = document.getElementById('geoStatusText');
       const pct = document.getElementById('geoPercent');
@@ -338,24 +492,18 @@
         const lead = pendentes[i];
         txt.innerText = `Localizando ${i + 1}/${pendentes.length}: ${lead.nome}...`;
         pct.innerText = `${Math.round(((i + 1) / pendentes.length) * 100)}%`;
-
         try {
-          const q = encodeURIComponent(lead.endereco);
-          const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+          const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(lead.endereco)}`);
           const data = await resp.json();
           if (data && data.length > 0) {
             lead.lat = parseFloat(data[0].lat);
             lead.lng = parseFloat(data[0].lon);
             lead.geocodificado = true;
           }
-        } catch (err) {
-          console.warn("Falha ao geocodificar:", lead.nome, err);
-        }
-
+        } catch (err) {}
         await new Promise(r => setTimeout(r, 1100));
         renderizarTudo();
       }
-
       salvarLocal();
       txt.innerText = "✅ Localização concluída!";
       setTimeout(() => bar.classList.add('hidden'), 3000);
@@ -363,64 +511,41 @@
 
     function toggleRota(id) {
       const lead = leads.find(l => l.id === id);
-      if (lead) {
-        lead.naRota = !lead.naRota;
-        salvarLocal();
-        renderizarTudo();
-      }
+      if (lead) { lead.naRota = !lead.naRota; salvarLocal(); renderizarTudo(); }
     }
 
     function limparRota() {
       leads.forEach(l => l.naRota = false);
-      salvarLocal();
-      renderizarTudo();
+      salvarLocal(); renderizarTudo();
     }
 
     function abrirRotaGoogleMaps() {
       const selecionados = leads.filter(l => l.naRota);
-      if (selecionados.length === 0) {
-        alert("Marque pelo menos 1 lead na lista para traçar a rota.");
-        return;
-      }
+      if (!selecionados.length) return alert("Marque pelo menos 1 lead na lista para traçar a rota.");
       const destinos = selecionados.map(l => encodeURIComponent(l.endereco || `${l.lat},${l.lng}`)).join('/');
       window.open(`https://www.google.com/maps/dir/${destinos}`, '_blank');
     }
 
-function enviarRotaWhatsApp() {
+    function enviarRotaWhatsApp() {
       const selecionados = leads.filter(l => l.naRota);
-      if (selecionados.length === 0) {
-        alert("Marque pelo menos 1 empresa na lista para enviar a rota.");
-        return;
-      }
-
+      if (!selecionados.length) return alert("Marque pelo menos 1 empresa na lista para enviar a rota.");
       const destinos = selecionados.map(l => encodeURIComponent(l.endereco || `${l.lat},${l.lng}`)).join('/');
       const linkMaps = `https://www.google.com/maps/dir/${destinos}`;
       const hoje = new Date().toLocaleDateString('pt-BR');
 
-      let msg = `*📋 ROTA DE VISITAS — ${hoje}*\n`;
-      msg += `Total de paradas: ${selecionados.length}\n\n`;
-
+      let msg = `*📋 ROTA DE VISITAS — ${hoje}*\nTotal de paradas: ${selecionados.length}\n\n`;
       selecionados.forEach((l, i) => {
-        msg += `*${i + 1}. ${l.nome}*\n`;
-        msg += `📍 ${l.endereco}\n`;
+        msg += `*${i + 1}. ${l.nome}*\n📍 ${l.endereco}\n`;
         if (l.telefone && l.telefone !== 'Sem telefone') msg += `📞 ${l.telefone}\n`;
         msg += `\n`;
       });
-
-      msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n`;
-      msg += `📸 *Registrar Check-in:* ${window.location.href}`;
-
-      const urlWhats = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(urlWhats, '_blank');
+      msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n📸 *Registrar Check-in:* ${window.location.href}`;
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function imprimirRota() {
       const selecionados = leads.filter(l => l.naRota);
-      if (selecionados.length === 0) {
-        alert("Marque pelo menos 1 empresa na lista para imprimir a rota.");
-        return;
-      }
-
+      if (!selecionados.length) return alert("Marque pelo menos 1 empresa na lista para imprimir a rota.");
       const hoje = new Date().toLocaleDateString('pt-BR');
       const linhas = selecionados.map((l, i) => `
         <tr>
@@ -429,57 +554,20 @@ function enviarRotaWhatsApp() {
           <td>${l.endereco}</td>
           <td>${l.telefone}</td>
           <td style="width:160px;"></td>
-        </tr>
-      `).join('');
-
+        </tr>`).join('');
       const janela = window.open('', '_blank');
-      janela.document.write(`
-        <!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-          <meta charset="UTF-8">
-          <title>Rota de Visitas — ${hoje}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
-            h1 { margin: 0 0 4px; font-size: 20px; }
-            p { margin: 0 0 16px; color: #555; font-size: 13px; }
-            table { width: 100%; border-collapse: collapse; font-size: 12px; }
-            th, td { border: 1px solid #ccc; padding: 8px; vertical-align: top; }
-            th { background: #f1f5f9; text-align: left; }
-            @media print { .no-print { display: none; } }
-          </style>
-        </head>
-        <body>
-          <div class="no-print" style="margin-bottom:16px;">
-            <button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">🖨️ Imprimir / Salvar PDF</button>
-          </div>
-          <h1>Rota de Visitas — Legião Técnica</h1>
-          <p>Data: ${hoje} &nbsp;|&nbsp; Total de paradas: ${selecionados.length}</p>
-          <table>
-            <thead>
-              <tr>
-                <th style="width:32px;text-align:center;">#</th>
-                <th>Empresa</th>
-                <th>Endereço</th>
-                <th style="width:120px;">Telefone</th>
-                <th>Anotações / Status</th>
-              </tr>
-            </thead>
-            <tbody>${linhas}</tbody>
-          </table>
-        </body>
-        </html>
-      `);
+      janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Rota de Visitas — ${hoje}</title>
+        <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px;font-size:20px}p{margin:0 0 16px;color:#555;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:8px;vertical-align:top}th{background:#f1f5f9;text-align:left}@media print{.no-print{display:none}}</style></head>
+        <body><div class="no-print" style="margin-bottom:16px;"><button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">🖨️ Imprimir / Salvar PDF</button></div>
+        <h1>Rota de Visitas — Legião Técnica Group</h1><p>Data: ${hoje} &nbsp;|&nbsp; Total de paradas: ${selecionados.length}</p>
+        <table><thead><tr><th style="width:32px;text-align:center;">#</th><th>Empresa</th><th>Endereço</th><th style="width:120px;">Telefone</th><th>Anotações / Status</th></tr></thead><tbody>${linhas}</tbody></table></body></html>`);
       janela.document.close();
     }
 
     function abrirCheckin(id) {
       const lead = leads.find(l => l.id === id);
       if (!lead) return;
-      leadCheckinAtual = lead;
-      fotoBase64Atual = null;
-      gpsAtual = null;
-
+      leadCheckinAtual = lead; fotoBase64Atual = null; gpsAtual = null;
       document.getElementById('checkinNomeLead').innerText = lead.nome;
       document.getElementById('checkinDataHora').innerText = new Date().toLocaleString('pt-BR');
       document.getElementById('checkinObs').value = lead.checkinObs || '';
@@ -490,25 +578,16 @@ function enviarRotaWhatsApp() {
 
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
-          pos => {
-            gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-            document.getElementById('checkinGPS').innerText = gpsAtual;
-          },
-          () => {
-            gpsAtual = "GPS não autorizado no navegador";
-            document.getElementById('checkinGPS').innerText = gpsAtual;
-          },
+          pos => { gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`; document.getElementById('checkinGPS').innerText = gpsAtual; },
+          () => { gpsAtual = "GPS não autorizado"; document.getElementById('checkinGPS').innerText = gpsAtual; },
           { enableHighAccuracy: true, timeout: 10000 }
         );
       } else {
-        gpsAtual = "Não suportado";
-        document.getElementById('checkinGPS').innerText = gpsAtual;
+        gpsAtual = "Não suportado"; document.getElementById('checkinGPS').innerText = gpsAtual;
       }
     }
 
-    function fecharCheckin() {
-      document.getElementById('modalCheckin').classList.add('hidden');
-    }
+    function fecharCheckin() { document.getElementById('modalCheckin').classList.add('hidden'); }
 
     function previewFoto(event) {
       const file = event.target.files[0];
@@ -517,8 +596,7 @@ function enviarRotaWhatsApp() {
       reader.onload = e => {
         fotoBase64Atual = e.target.result;
         const img = document.getElementById('checkinFotoPreview');
-        img.src = fotoBase64Atual;
-        img.classList.remove('hidden');
+        img.src = fotoBase64Atual; img.classList.remove('hidden');
       };
       reader.readAsDataURL(file);
     }
@@ -530,10 +608,7 @@ function enviarRotaWhatsApp() {
       leadCheckinAtual.checkinGPS = gpsAtual || 'N/A';
       leadCheckinAtual.checkinObs = document.getElementById('checkinObs').value;
       if (fotoBase64Atual) leadCheckinAtual.checkinFoto = fotoBase64Atual;
-
-      salvarLocal();
-      fecharCheckin();
-      renderizarTudo();
+      salvarLocal(); fecharCheckin(); renderizarTudo();
     }
 
     function renderizarTudo() {
@@ -544,7 +619,6 @@ function enviarRotaWhatsApp() {
         if (filtroSite === 'com') return !!l.site;
         return true;
       });
-
       const naRotaLista = leads.filter(l => l.naRota);
       document.getElementById('totalLeads').innerText = filtrados.length;
       document.getElementById('totalRota').innerText = naRotaLista.length;
@@ -560,13 +634,12 @@ function enviarRotaWhatsApp() {
       }
 
       lista.innerHTML = filtrados.map((lead, idx) => {
-        const numeroExibicao = idx + 1;
-        const badgeSiteHtml = modoAdmin
+        const n = idx + 1;
+        const badgeSite = modoAdmin
           ? (lead.site
               ? `<a href="${lead.site}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">🌐 Site</a>`
               : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">🎯 SEM SITE</span>`)
           : '';
-
         return `
         <div class="p-3 rounded-lg border transition ${lead.visitado ? 'bg-emerald-950/30 border-emerald-700/50' : (lead.naRota ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600')}">
           <div class="flex items-start gap-3">
@@ -574,73 +647,61 @@ function enviarRotaWhatsApp() {
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold text-white truncate">
-                  <span class="inline-block mr-1 px-1.5 py-0.2 rounded ${lead.visitado ? 'bg-emerald-500 text-slate-950' : (lead.naRota ? 'bg-amber-500 text-slate-950' : 'bg-sky-500 text-slate-950')} text-[10px] font-black">${numeroExibicao}</span>
+                  <span class="inline-block mr-1 px-1.5 py-0.2 rounded ${lead.visitado ? 'bg-emerald-500 text-slate-950' : (lead.naRota ? 'bg-amber-500 text-slate-950' : 'bg-sky-500 text-slate-950')} text-[10px] font-black">${n}</span>
                   ${lead.nome}
                 </h3>
                 ${lead.visitado
                   ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold shrink-0">✅ VISITADO</span>`
-                  : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 shrink-0">${lead.categoria}</span>`
-                }
+                  : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 shrink-0">${lead.categoria}</span>`}
               </div>
               <p class="text-xs text-slate-400 mt-0.5 truncate">${lead.endereco}</p>
               <div class="flex items-center justify-between mt-2 gap-2">
                 <span class="text-xs text-emerald-400 font-medium">${lead.telefone}</span>
                 <div class="flex items-center gap-1.5">
-                  <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">
-                    📸 Check-in
-                  </button>
-                  ${badgeSiteHtml}
+                  <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">📸 Check-in</button>
+                  ${badgeSite}
                 </div>
               </div>
               ${lead.visitado && lead.checkinData ? `<p class="text-[10px] text-emerald-300/80 mt-1.5">Visita em: ${lead.checkinData} ${lead.checkinGPS ? `• GPS: ${lead.checkinGPS}` : ''}</p>` : ''}
             </div>
           </div>
-        </div>
-      `}).join('');
+        </div>`;
+      }).join('');
 
       const coordsRota = [];
       filtrados.forEach((lead, idx) => {
-        const numeroExibicao = idx + 1;
+        const n = idx + 1;
         const cor = lead.visitado ? '#10b981' : (lead.naRota ? '#f59e0b' : '#38bdf8');
-
         const icon = L.divIcon({
           className: '',
-          html: `<div class="pin-numerado" style="width:26px;height:26px;background:${cor};color:#0f172a;">${numeroExibicao}</div>`,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13]
+          html: `<div class="pin-numerado" style="width:26px;height:26px;background:${cor};color:#0f172a;">${n}</div>`,
+          iconSize: [26, 26], iconAnchor: [13, 13]
         });
         const marker = L.marker([lead.lat, lead.lng], { icon }).addTo(map);
-
         marker.bindPopup(`
-          <div style="color:#0f172a; min-width:180px;">
-            <strong>#${numeroExibicao} — ${lead.nome}</strong><br/>
-            <small>${lead.endereco}</small><br/>
-            <span style="color:#059669; font-weight:bold;">${lead.telefone}</span><br/>
+          <div style="color:#0f172a;min-width:180px;">
+            <strong>#${n} — ${lead.nome}</strong><br/><small>${lead.endereco}</small><br/>
+            <span style="color:#059669;font-weight:bold;">${lead.telefone}</span><br/>
             ${modoAdmin ? (lead.site ? `<a href="${lead.site}" target="_blank" style="font-size:11px;color:#0284c7;">🌐 Abrir site</a><br/>` : `<span style="font-size:11px;color:#e11d48;font-weight:bold;">🎯 Sem site</span><br/>`) : ''}
-            <div style="display:flex; gap:4px; margin-top:6px;">
-              <button onclick="toggleRota(${lead.id})" style="flex:1; padding:4px 6px; background:#0f172a; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px;">
-                ${lead.naRota ? 'Tirar da Rota' : 'Pôr na Rota'}
-              </button>
-              <button onclick="abrirCheckin(${lead.id})" style="flex:1; padding:4px 6px; background:#059669; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px;">
-                📸 Check-in
-              </button>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <button onclick="toggleRota(${lead.id})" style="flex:1;padding:4px 6px;background:#0f172a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;">${lead.naRota ? 'Tirar da Rota' : 'Pôr na Rota'}</button>
+              <button onclick="abrirCheckin(${lead.id})" style="flex:1;padding:4px 6px;background:#059669;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;">📸 Check-in</button>
             </div>
-          </div>
-        `);
-
+          </div>`);
         markers.push(marker);
       });
 
-      naRotaLista.forEach(lead => coordsRota.push([lead.lat, lead.lng]));
+      naRotaLista.forEach(l => coordsRota.push([l.lat, l.lng]));
       if (coordsRota.length > 1) {
         rotaLine = L.polyline(coordsRota, { color: '#f59e0b', weight: 3, dashArray: '6, 6' }).addTo(map);
       }
-
       if (markers.length > 0) {
-        const group = L.featureGroup(markers);
-        map.fitBounds(group.getBounds().pad(0.2));
+        map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2));
       }
     }
+
+    // Restaura idioma salvo
+    setIdioma(localStorage.getItem('ltg_lang') || 'pt');
   </script>
 </body>
 </html>
