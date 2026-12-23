@@ -13,7 +13,7 @@
   <!-- PapaParse (Leitor de CSV) -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
-    #map { height: 100%; min-height: 400px; z-index: 1; }
+    #map { height: 100%; min-height: 320px; z-index: 1; }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -29,7 +29,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
+<body class="bg-slate-950 text-slate-100 min-h-screen md:h-screen flex flex-col md:overflow-hidden font-sans">
 
   <!-- Cabeçalho Oficial LTG -->
   <header class="bg-slate-900 border-b border-slate-800 px-3 md:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -60,13 +60,6 @@
         ← <span data-i18n="navApps">Central de Apps</span>
       </a>
 
-      <!-- Seletor de Idiomas (PT / EN / ES) -->
-      <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg p-0.5">
-        <button onclick="setIdioma('pt')" id="lang-pt" class="lang-btn active px-2 py-1 text-[10px] rounded-md transition" title="Português">🇧🇷 PT</button>
-        <button onclick="setIdioma('en')" id="lang-en" class="lang-btn px-2 py-1 text-[10px] rounded-md text-slate-300 hover:text-white transition" title="English">🇺🇸 EN</button>
-        <button onclick="setIdioma('es')" id="lang-es" class="lang-btn px-2 py-1 text-[10px] rounded-md text-slate-300 hover:text-white transition" title="Español">🇪🇸 ES</button>
-      </div>
-
       <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
         🛰️ <span data-i18n="btnGeo">Localizar Endereços</span>
       </button>
@@ -87,7 +80,7 @@
   <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
     
     <!-- Painel Lateral Esquerdo -->
-    <aside class="w-full md:w-[410px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-1/2 md:h-full">
+    <aside class="w-full md:w-[410px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-[360px] md:h-full">
       
       <div class="p-3.5 border-b border-slate-800 bg-slate-900 space-y-2.5">
         <div class="flex items-center justify-between">
@@ -135,7 +128,7 @@
 
       <!-- Lista Rolável -->
       <div id="listaLeads" class="flex-1 overflow-y-auto p-3 space-y-2">
-        <div class="text-center py-12 text-slate-500 text-sm">
+        <div class="text-center py-6 text-slate-500 text-sm">
           <p class="mb-2" data-i18n="emptyTitle">Nenhum lead carregado ainda.</p>
           <p class="text-xs" data-i18n="emptyHint">Clique em <b>"Importar CSV"</b> no topo para carregar sua lista.</p>
         </div>
@@ -701,7 +694,6 @@
     }
 
     // Restaura idioma salvo
-    setIdioma(localStorage.getItem('ltg_lang') || 'pt');
   </script>
 </body>
 </html>
