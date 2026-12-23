@@ -9,13 +9,13 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/ltg-logo.png",
+      "src": "/rotas-logo.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/ltg-logo.png",
+      "src": "/rotas-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
