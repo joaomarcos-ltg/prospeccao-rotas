@@ -18,9 +18,11 @@
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
     .pin-numerado {
       display: flex; align-items: center; justify-content: center;
-      border-radius: 9999px; font-weight: 800; font-size: 12px;
+      border-radius: 9999px; font-weight: 800; font-size: 11px;
       border: 2px solid #0f172a; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      transition: transform 0.15s;
     }
+    .pin-numerado:hover { transform: scale(1.15); }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
@@ -28,12 +30,16 @@
   <!-- Cabeçalho -->
   <header class="bg-slate-900 border-b border-slate-800 px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold">
+      <!-- Clique 3x no ícone LT para ativar/desativar o Modo Admin -->
+      <div id="logoLT" onclick="cliqueLogoSecreto()" title="Legião Técnica" class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold select-none cursor-pointer">
         LT
       </div>
       <div>
-        <h1 class="text-base md:text-lg font-bold leading-tight text-white">Prospecção & Rotas</h1>
-        <p class="text-[11px] text-slate-400">Importador CSV + Geocoding Real + Check-in com Foto/GPS</p>
+        <h1 class="text-base md:text-lg font-bold leading-tight text-white flex items-center gap-2">
+          Prospecção & Rotas
+          <span id="badgeAdmin" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 font-semibold">ADMIN</span>
+        </h1>
+        <p class="text-[11px] text-slate-400">Importador CSV + Mapa de Visitas + Check-in com Foto/GPS</p>
       </div>
     </div>
 
@@ -74,8 +80,8 @@
           </div>
         </div>
 
-        <!-- Filtros de Site -->
-        <div class="grid grid-cols-3 gap-1.5">
+        <!-- Filtros de Site (OCULTO por padrão — só aparece no Modo Admin) -->
+        <div id="painelFiltroSite" class="hidden grid grid-cols-3 gap-1.5">
           <button onclick="setFiltroSite('todos')" id="btnFiltroTodos" class="py-1.5 text-[11px] font-semibold rounded-md bg-amber-500 text-slate-950 transition">
             Todos
           </button>
@@ -113,7 +119,7 @@
 
   </main>
 
-  <!-- Modal de Check-in (Prova de Visita) -->
+  <!-- Modal de Check-in -->
   <div id="modalCheckin" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
@@ -150,6 +156,49 @@
   </div>
 
   <script>
+    // Senha do Modo Admin (troque pelo que preferir!)
+    const SENHA_ADMIN = 'legiao2026';
+    let modoAdmin = false;
+    let cliquesLogo = 0;
+    let timerCliques = null;
+
+    function alternarModoAdmin() {
+      if (modoAdmin) {
+        modoAdmin = false;
+        filtroSite = 'todos';
+        document.getElementById('painelFiltroSite').classList.add('hidden');
+        document.getElementById('badgeAdmin').classList.add('hidden');
+        renderizarTudo();
+        return;
+      }
+
+      const tentativa = prompt('Acesso restrito — digite a chave:');
+      if (tentativa === SENHA_ADMIN) {
+        modoAdmin = true;
+        document.getElementById('painelFiltroSite').classList.remove('hidden');
+        document.getElementById('badgeAdmin').classList.remove('hidden');
+        renderizarTudo();
+      }
+    }
+
+    function cliqueLogoSecreto() {
+      cliquesLogo++;
+      clearTimeout(timerCliques);
+      timerCliques = setTimeout(() => cliquesLogo = 0, 800);
+      if (cliquesLogo >= 3) {
+        cliquesLogo = 0;
+        alternarModoAdmin();
+      }
+    }
+
+    // Atalho de teclado opcional: Ctrl + Shift + L
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        alternarModoAdmin();
+      }
+    });
+
     const map = L.map('map').setView([-22.3145, -49.0608], 13);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -165,7 +214,6 @@
     let gpsAtual = null;
     let fotoBase64Atual = null;
 
-    // Carrega dados salvos localmente se existirem
     const salvos = localStorage.getItem('ltg_prospeccao_leads');
     if (salvos) {
       try { leads = JSON.parse(salvos); } catch (e) { leads = []; }
@@ -256,7 +304,6 @@
       });
     }
 
-    // Geocodificação real gratuita via Nominatim (OpenStreetMap)
     async function geocodificarTodos() {
       const pendentes = leads.filter(l => !l.geocodificado && l.endereco && l.endereco !== "Endereço não informado");
       if (!pendentes.length) {
@@ -287,7 +334,6 @@
           console.warn("Falha ao geocodificar:", lead.nome, err);
         }
 
-        // Respeita limite gratuito de ~1 req/seg do Nominatim
         await new Promise(r => setTimeout(r, 1100));
         renderizarTudo();
       }
@@ -322,7 +368,6 @@
       window.open(`https://www.google.com/maps/dir/${destinos}`, '_blank');
     }
 
-    // --- Check-in de Visita ---
     function abrirCheckin(id) {
       const lead = leads.find(l => l.id === id);
       if (!lead) return;
@@ -389,6 +434,7 @@
     function renderizarTudo() {
       const lista = document.getElementById('listaLeads');
       const filtrados = leads.filter(l => {
+        if (!modoAdmin) return true;
         if (filtroSite === 'sem') return !l.site;
         if (filtroSite === 'com') return !!l.site;
         return true;
@@ -408,8 +454,14 @@
         return;
       }
 
-      lista.innerHTML = filtrados.map(lead => {
-        const ordemRota = naRotaLista.findIndex(r => r.id === lead.id);
+      lista.innerHTML = filtrados.map((lead, idx) => {
+        const numeroExibicao = idx + 1;
+        const badgeSiteHtml = modoAdmin
+          ? (lead.site
+              ? `<a href="${lead.site}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">🌐 Site</a>`
+              : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">🎯 SEM SITE</span>`)
+          : '';
+
         return `
         <div class="p-3 rounded-lg border transition ${lead.visitado ? 'bg-emerald-950/30 border-emerald-700/50' : (lead.naRota ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600')}">
           <div class="flex items-start gap-3">
@@ -417,7 +469,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold text-white truncate">
-                  ${ordemRota >= 0 ? `<span class="inline-block mr-1 px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[10px] font-black">${ordemRota + 1}</span>` : ''}
+                  <span class="inline-block mr-1 px-1.5 py-0.2 rounded ${lead.visitado ? 'bg-emerald-500 text-slate-950' : (lead.naRota ? 'bg-amber-500 text-slate-950' : 'bg-sky-500 text-slate-950')} text-[10px] font-black">${numeroExibicao}</span>
                   ${lead.nome}
                 </h3>
                 ${lead.visitado
@@ -432,10 +484,7 @@
                   <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">
                     📸 Check-in
                   </button>
-                  ${lead.site
-                    ? `<a href="${lead.site}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">🌐 Site</a>`
-                    : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">🎯 SEM SITE</span>`
-                  }
+                  ${badgeSiteHtml}
                 </div>
               </div>
               ${lead.visitado && lead.checkinData ? `<p class="text-[10px] text-emerald-300/80 mt-1.5">Visita em: ${lead.checkinData} ${lead.checkinGPS ? `• GPS: ${lead.checkinGPS}` : ''}</p>` : ''}
@@ -445,30 +494,24 @@
       `}).join('');
 
       const coordsRota = [];
-      filtrados.forEach(lead => {
-        const ordemRota = naRotaLista.findIndex(r => r.id === lead.id);
-        const cor = lead.visitado ? '#10b981' : (lead.naRota ? '#f59e0b' : (lead.site ? '#0ea5e9' : '#f43f5e'));
+      filtrados.forEach((lead, idx) => {
+        const numeroExibicao = idx + 1;
+        const cor = lead.visitado ? '#10b981' : (lead.naRota ? '#f59e0b' : '#38bdf8');
 
-        let marker;
-        if (ordemRota >= 0) {
-          const icon = L.divIcon({
-            className: '',
-            html: `<div class="pin-numerado" style="width:26px;height:26px;background:${cor};color:#0f172a;">${ordemRota + 1}</div>`,
-            iconSize: [26, 26],
-            iconAnchor: [13, 13]
-          });
-          marker = L.marker([lead.lat, lead.lng], { icon }).addTo(map);
-        } else {
-          marker = L.circleMarker([lead.lat, lead.lng], {
-            radius: 7, fillColor: cor, color: '#0f172a', weight: 2, opacity: 1, fillOpacity: 0.9
-          }).addTo(map);
-        }
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="pin-numerado" style="width:26px;height:26px;background:${cor};color:#0f172a;">${numeroExibicao}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+        const marker = L.marker([lead.lat, lead.lng], { icon }).addTo(map);
 
         marker.bindPopup(`
           <div style="color:#0f172a; min-width:180px;">
-            <strong>${lead.nome}</strong><br/>
+            <strong>#${numeroExibicao} — ${lead.nome}</strong><br/>
             <small>${lead.endereco}</small><br/>
             <span style="color:#059669; font-weight:bold;">${lead.telefone}</span><br/>
+            ${modoAdmin ? (lead.site ? `<a href="${lead.site}" target="_blank" style="font-size:11px;color:#0284c7;">🌐 Abrir site</a><br/>` : `<span style="font-size:11px;color:#e11d48;font-weight:bold;">🎯 Sem site</span><br/>`) : ''}
             <div style="display:flex; gap:4px; margin-top:6px;">
               <button onclick="toggleRota(${lead.id})" style="flex:1; padding:4px 6px; background:#0f172a; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:11px;">
                 ${lead.naRota ? 'Tirar da Rota' : 'Pôr na Rota'}
