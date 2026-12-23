@@ -110,10 +110,12 @@
         </div>
 
       <!-- Lista Rolável -->
+      </div>
+
       <div id="listaLeads" class="flex-1 overflow-y-auto p-3 space-y-2">
         <div class="text-center py-12 text-slate-500 text-sm">
           <p class="mb-2">Nenhum lead carregado ainda.</p>
-          <p class="text-xs">Clique em <b>"Importar CSV"</b> ou em <b>"Exemplos (Bauru)"</b>.</p>
+          <p class="text-xs">Clique em <b>"Importar CSV"</b> no topo para carregar sua lista.</p>
         </div>
       </div>
     </aside>
@@ -253,19 +255,6 @@
       const s = site.trim();
       if (s.toLowerCase() === 'sem site' || s.toLowerCase() === 'n/a' || s === '-') return '';
       return s.startsWith('http://') || s.startsWith('https://') ? s : `https://${s}`;
-    }
-
-    function carregarExemplos() {
-      leads = [
-        { id: 1, nome: "Moto Tech Oficina", endereco: "Av. Duque de Caxias, 1200 - Bauru, SP", telefone: "(14) 99111-2233", categoria: "Oficina de Motos", site: "", lat: -22.3210, lng: -49.0650, geocodificado: true, naRota: true, visitado: false },
-        { id: 2, nome: "Bauru Motos Peças", endereco: "Rua Batista de Carvalho, 850 - Bauru, SP", telefone: "(14) 99222-3344", categoria: "Auto/Moto Peças", site: "https://baurumotos.example.com", lat: -22.3245, lng: -49.0715, geocodificado: true, naRota: false, visitado: false },
-        { id: 3, nome: "Velocidade Duas Rodas", endereco: "Av. Nações Unidas, 2500 - Bauru, SP", telefone: "(14) 99333-4455", categoria: "Oficina de Motos", site: "", lat: -22.3320, lng: -49.0580, geocodificado: true, naRota: true, visitado: false },
-        { id: 4, nome: "Centro Automotivo Real", endereco: "Av. Getúlio Vargas, 900 - Bauru, SP", telefone: "(14) 99444-5566", categoria: "Mecânica", site: "https://autoreal.example.com", lat: -22.3400, lng: -49.0520, geocodificado: true, naRota: false, visitado: false },
-        { id: 5, nome: "Motos & Cia Bauru", endereco: "Rua Gustavo Maciel, 1500 - Bauru, SP", telefone: "(14) 99555-6677", categoria: "Oficina de Motos", site: "", lat: -22.3280, lng: -49.0610, geocodificado: true, naRota: true, visitado: false },
-      ];
-      document.getElementById('btnGeocoding').classList.add('hidden');
-      salvarLocal();
-      renderizarTudo();
     }
 
     function extrairCoordenadasMaps(url) {
