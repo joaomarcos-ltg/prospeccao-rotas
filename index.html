@@ -262,6 +262,15 @@
       renderizarTudo();
     }
 
+    function extrairCoordenadasMaps(url) {
+      if (!url) return null;
+      const match = String(url).match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+      if (match) {
+        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
+      }
+      return null;
+    }
+
     function importarCSV(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -274,32 +283,46 @@
           if (!rows.length) return;
 
           const chaves = Object.keys(rows[0]);
-          const acharColuna = (termos, fallback = null) => chaves.find(c => termos.some(t => c.toLowerCase().includes(t))) || fallback;
+          const acharColuna = (termos, fallback = null) =>
+            chaves.find(c => termos.some(t => c.toLowerCase() === t || c.toLowerCase().includes(t))) || fallback;
 
-          const colNome = acharColuna(['nome', 'name', 'title', 'empresa', 'qbf1pd'], chaves[0]);
-          const colEnd = acharColuna(['ender', 'address', 'rua', 'local']);
-          const colTel = acharColuna(['tel', 'phone', 'fone', 'whats']);
-          const colCat = acharColuna(['cat', 'tipo', 'segmento']);
-          const colSite = acharColuna(['site', 'web', 'url', 'link', 'href', 'dominio']);
+          // Compatível com planilhas comuns E com as colunas exatas do Instant Data Scraper (Google Maps)
+          const colNome = acharColuna(['xxvwce', 'nome', 'name', 'title', 'empresa', 'qbf1pd'], chaves[0]);
+          const colEnd  = acharColuna(['w4efsd 4', 'ender', 'address', 'rua', 'local']);
+          const colTel  = acharColuna(['usdlk', 'tel', 'phone', 'fone', 'whats']);
+          const colCat  = acharColuna(['w4efsd', 'cat', 'tipo', 'segmento']);
+          const colSite = acharColuna(['lcr4fd href', 'site', 'web', 'url', 'link', 'dominio']);
+          const colMaps = acharColuna(['hfpxzc href', 'maps']);
 
-          leads = rows.slice(0, 100).map((row, index) => ({
-            id: Date.now() + index,
-            nome: row[colNome] || `Empresa ${index + 1}`,
-            endereco: (colEnd && row[colEnd]) ? row[colEnd] : "Endereço não informado",
-            telefone: (colTel && row[colTel]) ? row[colTel] : "Sem telefone",
-            categoria: (colCat && row[colCat]) ? row[colCat] : "Lead Importado",
-            site: (colSite && row[colSite]) ? normalizarUrl(String(row[colSite])) : "",
-            lat: -22.3145 + (Math.random() - 0.5) * 0.04,
-            lng: -49.0608 + (Math.random() - 0.5) * 0.04,
-            geocodificado: false,
-            naRota: false,
-            visitado: false
-          }));
+          // Filtra linhas vazias
+          const validas = rows.filter(r => r[colNome] && String(r[colNome]).trim() !== '');
 
-          document.getElementById('btnGeocoding').classList.remove('hidden');
+          let comCoordsReais = 0;
+          leads = validas.slice(0, 200).map((row, index) => {
+            const coords = colMaps ? extrairCoordenadasMaps(row[colMaps]) : null;
+            if (coords) comCoordsReais++;
+
+            return {
+              id: Date.now() + index,
+              nome: String(row[colNome]).trim(),
+              endereco: (colEnd && row[colEnd]) ? String(row[colEnd]).trim() : "Endereço não informado",
+              telefone: (colTel && row[colTel]) ? String(row[colTel]).trim() : "Sem telefone",
+              categoria: (colCat && row[colCat]) ? String(row[colCat]).trim() : "Lead Importado",
+              site: (colSite && row[colSite]) ? normalizarUrl(String(row[colSite])) : "",
+              lat: coords ? coords.lat : -22.3145 + (Math.random() - 0.5) * 0.04,
+              lng: coords ? coords.lng : -49.0608 + (Math.random() - 0.5) * 0.04,
+              geocodificado: !!coords,
+              naRota: false,
+              visitado: false
+            };
+          });
+
+          const precisaGeocoding = leads.some(l => !l.geocodificado);
+          document.getElementById('btnGeocoding').classList.toggle('hidden', !precisaGeocoding);
+
           salvarLocal();
           renderizarTudo();
-          alert(`${leads.length} leads importados! Clique no botão azul "🛰️ Localizar Endereços" no topo para posicionar cada pino na rua exata.`);
+          alert(`${leads.length} leads importados! (${comCoordsReais} já posicionados automaticamente pelas coordenadas exatas do Google Maps!).`);
         }
       });
     }
