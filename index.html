@@ -186,12 +186,6 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="checkinPhoto">📸 Foto da Fachada (prova de visita)</label>
-          <input type="file" id="checkinFotoInput" accept="image/*" capture="environment" onchange="previewFoto(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400 cursor-pointer" />
-          <img id="checkinFotoPreview" class="hidden mt-2 w-full h-40 object-cover rounded-lg border border-slate-700" />
-        </div>
-
-        <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="checkinNotes">📝 Observação do Vendedor</label>
           <textarea id="checkinObs" rows="2" placeholder="Ex: Falei com o responsável, pediu orçamento no WhatsApp..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
         </div>
@@ -212,11 +206,11 @@
         <button onclick="document.getElementById('modalManual').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
       </div>
       <div class="p-4 space-y-2.5 text-xs text-slate-300 leading-relaxed max-h-[65vh] overflow-y-auto">
-        <p><b class="text-white">1. Importar Leads:</b> Clique em <b>Importar CSV</b> e selecione a planilha exportada do Google Maps (via Instant Data Scraper) ou qualquer CSV com nome, endereço e telefone.</p>
+        <p><b class="text-white">1. Importar Leads:</b> Clique em <b>Importar CSV</b> e selecione a planilha CSV com a lista de empresas (nome, endereço e telefone) salva no seu computador ou celular.</p>
         <p><b class="text-white">2. Montar a Rota:</b> Marque a caixinha ao lado das empresas desejadas. Os pinos da rota ficam <b>laranja</b> e conectados por linha tracejada no mapa.</p>
         <p><b class="text-white">3. Enviar ao Vendedor:</b> Clique em <b>Enviar no WhatsApp</b> para mandar a lista formatada + link do Google Maps + link de Check-in, ou em <b>Imprimir / PDF</b> para gerar uma folha A4 limpa.</p>
-        <p><b class="text-white">4. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar foto da fachada, GPS e observações. O pino ficará <b>verde</b>.</p>
-        <p class="pt-2 text-[11px] text-slate-400 border-t border-slate-800">💡 <i>Nota: Nesta versão os dados ficam salvos localmente no navegador. Em breve haverá sincronização em nuvem (painel do coordenador).</i></p>
+        <p><b class="text-white">4. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar data, hora, localização GPS e observações. O pino ficará <b>verde</b>.</p>
+        <p class="pt-2 text-[11px] text-slate-400 border-t border-slate-800">⚡ <i>Os dados e check-ins são sincronizados em tempo real entre computador e celular.</i></p>
       </div>
       <div class="p-3 border-t border-slate-800 text-right">
         <button onclick="document.getElementById('modalManual').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg">Entendi</button>
@@ -253,7 +247,7 @@
         emptyHint: 'Clique em <b>"Importar CSV"</b> no topo para carregar sua lista.',
         footerDev: 'Desenvolvido por',
         legalTerms: 'Termos de Uso', legalPrivacy: 'Política de Privacidade', legalCookies: 'Política de Cookies',
-        checkinTitle: 'Registrar Visita (Check-in)', checkinPhoto: '📸 Foto da Fachada (prova de visita)',
+        checkinTitle: 'Registrar Visita (Check-in)',
         checkinNotes: '📝 Observação do Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
       },
       en: {
@@ -268,7 +262,7 @@
         emptyHint: 'Click <b>"Import CSV"</b> at the top to load your list.',
         footerDev: 'Developed by',
         legalTerms: 'Terms of Use', legalPrivacy: 'Privacy Policy', legalCookies: 'Cookie Policy',
-        checkinTitle: 'Log Visit (Check-in)', checkinPhoto: '📸 Storefront Photo (proof of visit)',
+        checkinTitle: 'Log Visit (Check-in)',
         checkinNotes: '📝 Sales Rep Notes', btnCancel: 'Cancel', btnConfirm: '✅ Confirm Visit'
       },
       es: {
@@ -283,7 +277,7 @@
         emptyHint: 'Haz clic en <b>"Importar CSV"</b> arriba para cargar tu lista.',
         footerDev: 'Desarrollado por',
         legalTerms: 'Términos de Uso', legalPrivacy: 'Política de Privacidad', legalCookies: 'Política de Cookies',
-        checkinTitle: 'Registrar Visita (Check-in)', checkinPhoto: '📸 Foto de la Fachada (prueba de visita)',
+        checkinTitle: 'Registrar Visita (Check-in)',
         checkinNotes: '📝 Notas del Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
       }
     };
@@ -466,7 +460,6 @@
     let filtroSite = 'todos';
     let leadCheckinAtual = null;
     let gpsAtual = null;
-    let fotoBase64Atual = null;
 
     const salvos = localStorage.getItem('ltg_prospeccao_leads');
     if (salvos) {
@@ -622,7 +615,7 @@
         if (l.telefone && l.telefone !== 'Sem telefone') msg += `📞 ${l.telefone}\n`;
         msg += `\n`;
       });
-      msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n📸 *Registrar Check-in:* ${window.location.href}`;
+      msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n📍 *Registrar Check-in:* ${window.location.href}`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -654,8 +647,6 @@
       document.getElementById('checkinNomeLead').innerText = lead.nome;
       document.getElementById('checkinDataHora').innerText = new Date().toLocaleString('pt-BR');
       document.getElementById('checkinObs').value = lead.checkinObs || '';
-      document.getElementById('checkinFotoPreview').classList.add('hidden');
-      document.getElementById('checkinFotoInput').value = '';
       document.getElementById('checkinGPS').innerText = "Capturando...";
       document.getElementById('modalCheckin').classList.remove('hidden');
 
@@ -681,25 +672,12 @@
 
     function fecharCheckin() { document.getElementById('modalCheckin').classList.add('hidden'); }
 
-    function previewFoto(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        fotoBase64Atual = e.target.result;
-        const img = document.getElementById('checkinFotoPreview');
-        img.src = fotoBase64Atual; img.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    }
-
     function salvarCheckin() {
       if (!leadCheckinAtual) return;
       leadCheckinAtual.visitado = true;
       leadCheckinAtual.checkinData = new Date().toLocaleString('pt-BR');
       leadCheckinAtual.checkinGPS = gpsAtual || 'N/A';
       leadCheckinAtual.checkinObs = document.getElementById('checkinObs').value;
-      if (fotoBase64Atual) leadCheckinAtual.checkinFoto = fotoBase64Atual;
       salvarLocal(); salvarLeadNuvem(leadCheckinAtual); fecharCheckin(); renderizarTudo();
     }
 
