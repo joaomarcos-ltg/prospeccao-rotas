@@ -460,8 +460,6 @@
       })
       .subscribe();
 
-    carregarDaNuvem();
-
     let leads = [];
     let markers = [];
     let rotaLine = null;
@@ -479,6 +477,8 @@
     function salvarLocal() {
       try { localStorage.setItem('ltg_prospeccao_leads', JSON.stringify(leads)); } catch (e) {}
     }
+
+    carregarDaNuvem();  
 
     function setFiltroSite(tipo) {
       filtroSite = tipo;
