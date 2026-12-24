@@ -660,14 +660,23 @@
       document.getElementById('modalCheckin').classList.remove('hidden');
 
       if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          pos => { gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`; document.getElementById('checkinGPS').innerText = gpsAtual; },
-          () => { gpsAtual = "GPS não autorizado"; document.getElementById('checkinGPS').innerText = gpsAtual; },
-          { enableHighAccuracy: true, timeout: 10000 }
-        );
-      } else {
-        gpsAtual = "Não suportado"; document.getElementById('checkinGPS').innerText = gpsAtual;
-      }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+      document.getElementById('checkinGPS').innerText = gpsAtual;
+    },
+    err => {
+      if (err.code === 1) gpsAtual = "Permissão de GPS negada";
+      else if (err.code === 2) gpsAtual = "GPS indisponível (ligue a localização)";
+      else gpsAtual = "Sinal GPS demorou (tente em local aberto)";
+      document.getElementById('checkinGPS').innerText = gpsAtual;
+    },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+  );
+} else {
+  gpsAtual = "Não suportado";
+  document.getElementById('checkinGPS').innerText = gpsAtual;
+}
     }
 
     function fecharCheckin() { document.getElementById('modalCheckin').classList.add('hidden'); }
