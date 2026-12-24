@@ -43,7 +43,7 @@
   <header class="bg-slate-900 border-b border-slate-800 px-3 md:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <!-- Logo + Título -->
     <div class="flex items-center gap-3">
-      <!-- Clique 3x no logo LTG para ativar/desativar o Modo Admin -->
+      <!-- Clique 3x no logo LTG para ativar/desativar o Modo Coordenador / Admin -->
       <div id="logoLT" onclick="cliqueLogoSecreto()" title="Legião Técnica Group" class="w-11 h-11 rounded-full bg-slate-950/60 border border-amber-400/30 flex items-center justify-center p-0.5 cursor-pointer select-none shrink-0 hover:border-amber-400/70 transition">
         <img src="ltg-logo.png" alt="Logo LTG" class="w-full h-full object-contain rounded-full" />
       </div>
@@ -101,7 +101,7 @@
           </div>
         </div>
 
-        <!-- Filtros de Site (OCULTO por padrão — só aparece no Modo Admin) -->
+        <!-- Filtros de Site (OCULTO por padrão — só aparece no Modo Admin Master) -->
         <div id="painelFiltroSite" class="hidden grid grid-cols-3 gap-1.5">
           <button onclick="setFiltroSite('todos')" id="btnFiltroTodos" class="py-1.5 text-[11px] font-semibold rounded-md bg-amber-500 text-slate-950 transition">
             Todos
@@ -112,6 +112,20 @@
           <button onclick="setFiltroSite('com')" id="btnFiltroCom" class="py-1.5 text-[11px] font-semibold rounded-md bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition">
             🌐 Com Site
           </button>
+        </div>
+
+        <!-- Painel de Gestão (Coordenador e Admin Master) -->
+        <div id="painelGestao" class="hidden space-y-1.5 pt-1 border-t border-slate-800">
+          <div class="flex gap-1.5">
+            <select id="filtroVendedor" onchange="renderizarTudo()" class="flex-1 py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
+              <option value="todos">👥 Todos os vendedores</option>
+              <option value="sem_vendedor">⚪ Sem vendedor atribuído</option>
+            </select>
+            <button onclick="exportarRelatorioCSV()" class="px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-md transition shrink-0">
+              📥 Relatório CSV
+            </button>
+          </div>
+          <div id="infoVendedorAtivo" class="hidden text-[10px] text-amber-300/90 font-medium"></div>
         </div>
 
         <div class="space-y-1.5">
@@ -186,8 +200,9 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="checkinNotes">📝 Observação do Vendedor</label>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="checkinNotes">📝 Nova Observação do Vendedor</label>
           <textarea id="checkinObs" rows="2" placeholder="Ex: Falei com o responsável, pediu orçamento no WhatsApp..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+          <p class="text-[10px] text-slate-500 mt-1">As anotações anteriores ficam preservadas no histórico do card.</p>
         </div>
       </div>
 
@@ -249,7 +264,7 @@
         footerDev: 'Desenvolvido por',
         legalTerms: 'Termos de Uso', legalPrivacy: 'Política de Privacidade', legalCookies: 'Política de Cookies',
         checkinTitle: 'Registrar Visita (Check-in)',
-        checkinNotes: '📝 Observação do Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
+        checkinNotes: '📝 Nova Observação do Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
       },
       en: {
         appTitle: 'Prospecting & Routes',
@@ -286,7 +301,8 @@
     function setIdioma(lang) {
       localStorage.setItem('ltg_lang', lang);
       ['pt', 'en', 'es'].forEach(l => {
-        document.getElementById('lang-' + l).classList.toggle('active', l === lang);
+        const btn = document.getElementById('lang-' + l);
+        if (btn) btn.classList.toggle('active', l === lang);
       });
       const dict = i18n[lang] || i18n.pt;
       document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -303,7 +319,7 @@
     const textosLegais = {
       lgpd: {
         titulo: 'LGPD — Lei Geral de Proteção de Dados',
-        texto: '<p>Em conformidade com a Lei nº 13.709/2018 (LGPD), o aplicativo <b>Prospecção & Rotas</b> da <b>Legião Técnica Group</b> opera com foco em privacidade e minimização de dados.</p><p>Os registros de empresas, fotos de check-in e coordenadas inseridos pelo usuário ficam armazenados localmente no navegador (<i>localStorage</i>), não sendo vendidos ou compartilhados com terceiros pela LTG.</p>'
+        texto: '<p>Em conformidade com a Lei nº 13.709/2018 (LGPD), o aplicativo <b>Prospecção & Rotas</b> da <b>Legião Técnica Group</b> opera com foco em privacidade e minimização de dados.</p><p>Os registros de empresas, anotações e coordenadas de check-in ficam sincronizados em banco de dados seguro em nuvem (Supabase) e em cache local no navegador, não sendo vendidos ou compartilhados com terceiros pela LTG.</p>'
       },
       termos: {
         titulo: 'Termos de Uso',
@@ -311,7 +327,7 @@
       },
       privacidade: {
         titulo: 'Política de Privacidade',
-        texto: '<p>Não coletamos senhas, dados bancários ou informações pessoais sensíveis nesta aplicação.</p><p>A permissão de <b>Localização (GPS)</b> e <b>Câmera</b> é solicitada exclusivamente no momento em que o usuário aciona o botão <i>Check-in</i>, permanecendo sob controle total do dispositivo.</p>'
+        texto: '<p>Não coletamos senhas pessoais, dados bancários ou informações pessoais sensíveis nesta aplicação.</p><p>A permissão de <b>Localização (GPS)</b> é solicitada exclusivamente no momento em que o usuário aciona o botão <i>Check-in</i>, permanecendo sob controle total do dispositivo.</p>'
       },
       cookies: {
         titulo: 'Política de Cookies & Armazenamento Local',
@@ -327,26 +343,44 @@
       document.getElementById('modalLegal').classList.remove('hidden');
     }
 
-    // ======== Modo Admin Secreto (3 cliques no logo LTG ou Ctrl+Shift+L) ========
+    // ======== Controle de Acesso (3 Níveis: Vendedor / Coordenador / Admin Master) ========
     const SENHA_ADMIN = 'legiao2026';
-    let modoAdmin = false;
+    const SENHA_COORD = 'coord2026';
+    let nivelAcesso = 'vendedor'; // 'vendedor' | 'coord' | 'admin'
     let cliquesLogo = 0;
     let timerCliques = null;
 
+    // Captura ?v=nome na URL para identificar o vendedor
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const vendedorUrl = (paramsUrl.get('v') || '').trim().toLowerCase();
+
     function alternarModoAdmin() {
-      if (modoAdmin) {
-        modoAdmin = false;
+      if (nivelAcesso !== 'vendedor') {
+        nivelAcesso = 'vendedor';
         filtroSite = 'todos';
         document.getElementById('painelFiltroSite').classList.add('hidden');
+        document.getElementById('painelGestao').classList.add('hidden');
         document.getElementById('badgeAdmin').classList.add('hidden');
         renderizarTudo();
         return;
       }
-      const tentativa = prompt('Acesso restrito — digite a chave:');
+      const tentativa = prompt('Acesso restrito — digite sua chave:');
+      if (!tentativa) return;
+
+      const badge = document.getElementById('badgeAdmin');
       if (tentativa === SENHA_ADMIN) {
-        modoAdmin = true;
+        nivelAcesso = 'admin';
+        badge.innerText = 'ADMIN';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 font-semibold';
         document.getElementById('painelFiltroSite').classList.remove('hidden');
-        document.getElementById('badgeAdmin').classList.remove('hidden');
+        document.getElementById('painelGestao').classList.remove('hidden');
+        renderizarTudo();
+      } else if (tentativa === SENHA_COORD) {
+        nivelAcesso = 'coord';
+        badge.innerText = 'COORD';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/40 font-semibold';
+        document.getElementById('painelFiltroSite').classList.add('hidden');
+        document.getElementById('painelGestao').classList.remove('hidden');
         renderizarTudo();
       }
     }
@@ -375,12 +409,11 @@
       maxZoom: 19
     }).addTo(map);
 
-// ======== CONEXÃO SUPABASE (NUVEM + TEMPO REAL) ========
+    // ======== CONEXÃO SUPABASE (NUVEM + TEMPO REAL) ========
     const SUPABASE_URL = 'https://ehuolpannnukhfkgkbhx.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_c_52F3grMemzSa5rgbo6vQ_F0sLBAOX';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Converte formato do banco (snake_case) para o formato do app (camelCase)
     function doBancoParaApp(row) {
       return {
         id: Number(row.id),
@@ -389,6 +422,7 @@
         telefone: row.telefone || 'Sem telefone',
         categoria: row.categoria || 'Lead Importado',
         site: row.site || '',
+        vendedor: row.vendedor || '',
         lat: Number(row.lat),
         lng: Number(row.lng),
         geocodificado: !!row.geocodificado,
@@ -396,12 +430,10 @@
         visitado: !!row.visitado,
         checkinData: row.checkin_data || '',
         checkinGPS: row.checkin_gps || '',
-        checkinObs: row.checkin_obs || '',
-        checkinFoto: row.checkin_foto || ''
+        checkinObs: row.checkin_obs || ''
       };
     }
 
-    // Converte formato do app para salvar no banco
     function doAppParaBanco(l) {
       return {
         id: l.id,
@@ -410,6 +442,7 @@
         telefone: l.telefone,
         categoria: l.categoria,
         site: l.site || '',
+        vendedor: l.vendedor || '',
         lat: l.lat,
         lng: l.lng,
         geocodificado: !!l.geocodificado,
@@ -417,12 +450,10 @@
         visitado: !!l.visitado,
         checkin_data: l.checkinData || null,
         checkin_gps: l.checkinGPS || null,
-        checkin_obs: l.checkinObs || null,
-        checkin_foto: l.checkinFoto || null
+        checkin_obs: l.checkinObs || null
       };
     }
 
-    // Carrega todos os leads da nuvem ao abrir o app
     async function carregarDaNuvem() {
       const { data, error } = await sb.from('leads').select('*').order('id', { ascending: true });
       if (error) {
@@ -436,7 +467,6 @@
       }
     }
 
-    // Salva um ou vários leads na nuvem
     async function salvarLeadNuvem(lead) {
       const { error } = await sb.from('leads').upsert(doAppParaBanco(lead));
       if (error) console.warn('Erro ao salvar lead:', error);
@@ -448,7 +478,6 @@
       if (error) console.warn('Erro ao salvar lista:', error);
     }
 
-    // Escuta atualizações em tempo real (Realtime)
     sb.channel('leads-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, () => {
         carregarDaNuvem();
@@ -472,7 +501,7 @@
       try { localStorage.setItem('ltg_prospeccao_leads', JSON.stringify(leads)); } catch (e) {}
     }
 
-    carregarDaNuvem();  
+    carregarDaNuvem();
 
     function setFiltroSite(tipo) {
       filtroSite = tipo;
@@ -540,11 +569,15 @@
               telefone: (colTel && row[colTel]) ? String(row[colTel]).trim() : "Sem telefone",
               categoria: (colCat && row[colCat]) ? String(row[colCat]).trim() : "Lead Importado",
               site: (colSite && row[colSite]) ? normalizarUrl(String(row[colSite])) : "",
+              vendedor: "",
               lat: coords ? coords.lat : -21.6749 + (Math.random() - 0.5) * 0.03,
               lng: coords ? coords.lng : -49.7429 + (Math.random() - 0.5) * 0.03,
               geocodificado: !!coords,
               naRota: false,
-              visitado: false
+              visitado: false,
+              checkinData: "",
+              checkinGPS: "",
+              checkinObs: ""
             };
           });
 
@@ -644,56 +677,137 @@
     function abrirCheckin(id) {
       const lead = leads.find(l => l.id === id);
       if (!lead) return;
-      leadCheckinAtual = lead; fotoBase64Atual = null; gpsAtual = null;
+      leadCheckinAtual = lead;
+      gpsAtual = null;
       document.getElementById('checkinNomeLead').innerText = lead.nome;
       document.getElementById('checkinDataHora').innerText = new Date().toLocaleString('pt-BR');
-      document.getElementById('checkinObs').value = lead.checkinObs || '';
+      document.getElementById('checkinObs').value = '';
       document.getElementById('checkinGPS').innerText = "Capturando...";
       document.getElementById('modalCheckin').classList.remove('hidden');
 
       if (navigator.geolocation) {
-  navigator.geolocation.getCurrentPosition(
-    pos => {
-      gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-      document.getElementById('checkinGPS').innerText = gpsAtual;
-    },
-    err => {
-      if (err.code === 1) gpsAtual = "Permissão de GPS negada";
-      else if (err.code === 2) gpsAtual = "GPS indisponível (ligue a localização)";
-      else gpsAtual = "Sinal GPS demorou (tente em local aberto)";
-      document.getElementById('checkinGPS').innerText = gpsAtual;
-    },
-    { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
-  );
-} else {
-  gpsAtual = "Não suportado";
-  document.getElementById('checkinGPS').innerText = gpsAtual;
-}
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            gpsAtual = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+            document.getElementById('checkinGPS').innerText = gpsAtual;
+          },
+          err => {
+            if (err.code === 1) gpsAtual = "Permissão de GPS negada";
+            else if (err.code === 2) gpsAtual = "GPS indisponível (ligue a localização)";
+            else gpsAtual = "Sinal GPS demorou (tente em local aberto)";
+            document.getElementById('checkinGPS').innerText = gpsAtual;
+          },
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+        );
+      } else {
+        gpsAtual = "Não suportado";
+        document.getElementById('checkinGPS').innerText = gpsAtual;
+      }
     }
 
     function fecharCheckin() { document.getElementById('modalCheckin').classList.add('hidden'); }
 
     function salvarCheckin() {
       if (!leadCheckinAtual) return;
+      const agora = new Date().toLocaleString('pt-BR');
+      const novaObs = (document.getElementById('checkinObs').value || '').trim();
+      const autor = vendedorUrl || (nivelAcesso === 'admin' ? 'Admin' : nivelAcesso === 'coord' ? 'Coordenador' : '');
+
       leadCheckinAtual.visitado = true;
-      leadCheckinAtual.checkinData = new Date().toLocaleString('pt-BR');
+      leadCheckinAtual.checkinData = agora;
       leadCheckinAtual.checkinGPS = gpsAtual || 'N/A';
-      leadCheckinAtual.checkinObs = document.getElementById('checkinObs').value;
-      salvarLocal(); salvarLeadNuvem(leadCheckinAtual); fecharCheckin(); renderizarTudo();
+
+      if (novaObs) {
+        const prefixo = autor ? `[${agora} • ${autor}]` : `[${agora}]`;
+        const registro = `${prefixo} ${novaObs}`;
+        leadCheckinAtual.checkinObs = leadCheckinAtual.checkinObs
+          ? `${registro}\n${leadCheckinAtual.checkinObs}`
+          : registro;
+      }
+
+      if (vendedorUrl && !leadCheckinAtual.vendedor) {
+        leadCheckinAtual.vendedor = vendedorUrl;
+      }
+
+      salvarLocal();
+      salvarLeadNuvem(leadCheckinAtual);
+      fecharCheckin();
+      renderizarTudo();
+    }
+
+    function atribuirVendedor(id) {
+      const lead = leads.find(l => l.id === id);
+      if (!lead) return;
+      const nome = prompt(`Atribuir vendedor para "${lead.nome}" (ex: carlos).\nDeixe vazio para remover:`, lead.vendedor || '');
+      if (nome === null) return;
+      lead.vendedor = nome.trim().toLowerCase();
+      salvarLocal();
+      salvarLeadNuvem(lead);
+      renderizarTudo();
+    }
+
+    function exportarRelatorioCSV() {
+      if (!leads.length) return alert('Nenhum lead para exportar.');
+      const cabecalho = ['Nome', 'Categoria', 'Endereco', 'Telefone', 'Vendedor', 'Status', 'Ultima_Visita', 'GPS', 'Observacoes'];
+      const escapar = v => `"${String(v || '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`;
+      const linhas = leads.map(l => [
+        escapar(l.nome),
+        escapar(l.categoria),
+        escapar(l.endereco),
+        escapar(l.telefone),
+        escapar(l.vendedor),
+        escapar(l.visitado ? 'VISITADO' : 'PENDENTE'),
+        escapar(l.checkinData),
+        escapar(l.checkinGPS),
+        escapar(l.checkinObs)
+      ].join(';'));
+
+      const csv = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `relatorio-visitas-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function renderizarTudo() {
       const lista = document.getElementById('listaLeads');
+      const ehGestor = nivelAcesso === 'admin' || nivelAcesso === 'coord';
+      const ehAdmin = nivelAcesso === 'admin';
+
+      // Atualiza opções do seletor de vendedores (Coordenador/Admin)
+      if (ehGestor) {
+        const sel = document.getElementById('filtroVendedor');
+        const valorAtual = sel.value;
+        const vendedoresUnicos = [...new Set(leads.map(l => (l.vendedor || '').toLowerCase()).filter(Boolean))].sort();
+        sel.innerHTML = `<option value="todos">👥 Todos os vendedores</option><option value="sem_vendedor">⚪ Sem vendedor</option>` +
+          vendedoresUnicos.map(v => `<option value="${v}">👤 ${v}</option>`).join('');
+        if ([...sel.options].some(o => o.value === valorAtual)) sel.value = valorAtual;
+      }
+
+      const filtroVend = ehGestor ? document.getElementById('filtroVendedor').value : 'todos';
+
       const filtrados = leads.filter(l => {
-        if (!modoAdmin) return true;
-        if (filtroSite === 'sem') return !l.site;
-        if (filtroSite === 'com') return !!l.site;
+        if (nivelAcesso === 'vendedor' && vendedorUrl) {
+          if ((l.vendedor || '').toLowerCase() !== vendedorUrl) return false;
+        }
+        if (ehGestor) {
+          if (filtroVend === 'sem_vendedor' && l.vendedor) return false;
+          if (filtroVend !== 'todos' && filtroVend !== 'sem_vendedor' && (l.vendedor || '').toLowerCase() !== filtroVend) return false;
+        }
+        if (ehAdmin) {
+          if (filtroSite === 'sem') return !l.site;
+          if (filtroSite === 'com') return !!l.site;
+        }
         return true;
       });
+
       const naRotaLista = leads.filter(l => l.naRota);
       document.getElementById('totalLeads').innerText = filtrados.length;
       document.getElementById('totalRota').innerText = naRotaLista.length;
-      document.getElementById('totalVisitados').innerText = leads.filter(l => l.visitado).length;
+      document.getElementById('totalVisitados').innerText = filtrados.filter(l => l.visitado).length;
 
       markers.forEach(m => map.removeLayer(m));
       markers = [];
@@ -706,10 +820,13 @@
 
       lista.innerHTML = filtrados.map((lead, idx) => {
         const n = idx + 1;
-        const badgeSite = modoAdmin
+        const badgeSite = ehAdmin
           ? (lead.site
               ? `<a href="${lead.site}" target="_blank" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">🌐 Site</a>`
               : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">🎯 SEM SITE</span>`)
+          : '';
+        const btnVendedor = ehGestor
+          ? `<button onclick="atribuirVendedor(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">👤 ${lead.vendedor || 'Atribuir'}</button>`
           : '';
         return `
         <div class="p-3 rounded-lg border transition ${lead.visitado ? 'bg-emerald-950/30 border-emerald-700/50' : (lead.naRota ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600')}">
@@ -728,12 +845,14 @@
               <p class="text-xs text-slate-400 mt-0.5 truncate">${lead.endereco}</p>
               <div class="flex items-center justify-between mt-2 gap-2">
                 <span class="text-xs text-emerald-400 font-medium">${lead.telefone}</span>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">📸 Check-in</button>
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                  ${btnVendedor}
+                  <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">📍 Check-in</button>
                   ${badgeSite}
                 </div>
               </div>
               ${lead.visitado && lead.checkinData ? `<p class="text-[10px] text-emerald-300/80 mt-1.5">Visita em: ${lead.checkinData} ${lead.checkinGPS ? `• GPS: ${lead.checkinGPS}` : ''}</p>` : ''}
+              ${lead.checkinObs ? `<p class="text-[10px] text-slate-300 bg-slate-950/60 rounded p-1.5 mt-1.5 whitespace-pre-line border border-slate-800">${lead.checkinObs}</p>` : ''}
             </div>
           </div>
         </div>`;
@@ -753,10 +872,11 @@
           <div style="color:#0f172a;min-width:180px;">
             <strong>#${n} — ${lead.nome}</strong><br/><small>${lead.endereco}</small><br/>
             <span style="color:#059669;font-weight:bold;">${lead.telefone}</span><br/>
-            ${modoAdmin ? (lead.site ? `<a href="${lead.site}" target="_blank" style="font-size:11px;color:#0284c7;">🌐 Abrir site</a><br/>` : `<span style="font-size:11px;color:#e11d48;font-weight:bold;">🎯 Sem site</span><br/>`) : ''}
+            ${ehAdmin ? (lead.site ? `<a href="${lead.site}" target="_blank" style="font-size:11px;color:#0284c7;">🌐 Abrir site</a><br/>` : `<span style="font-size:11px;color:#e11d48;font-weight:bold;">🎯 Sem site</span><br/>`) : ''}
+            ${lead.checkinObs ? `<div style="font-size:10px;background:#f1f5f9;padding:4px;border-radius:4px;margin-top:4px;white-space:pre-line;">${lead.checkinObs}</div>` : ''}
             <div style="display:flex;gap:4px;margin-top:6px;">
               <button onclick="toggleRota(${lead.id})" style="flex:1;padding:4px 6px;background:#0f172a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;">${lead.naRota ? 'Tirar da Rota' : 'Pôr na Rota'}</button>
-              <button onclick="abrirCheckin(${lead.id})" style="flex:1;padding:4px 6px;background:#059669;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;">📸 Check-in</button>
+              <button onclick="abrirCheckin(${lead.id})" style="flex:1;padding:4px 6px;background:#059669;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;">📍 Check-in</button>
             </div>
           </div>`);
         markers.push(marker);
@@ -771,7 +891,6 @@
       }
     }
 
-    // Restaura idioma salvo
     // Registra o Service Worker para habilitar instalação como PWA
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
