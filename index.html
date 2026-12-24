@@ -18,6 +18,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <!-- PapaParse (Leitor de CSV) -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     #map { height: 100%; min-height: 320px; z-index: 1; }
     ::-webkit-scrollbar { width: 6px; }
@@ -378,6 +380,88 @@
       maxZoom: 19
     }).addTo(map);
 
+// ======== CONEXÃO SUPABASE (NUVEM + TEMPO REAL) ========
+    const SUPABASE_URL = 'https://ehuolpannnukhfkgkbhx.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_c_52F3grMemzSa5rgbo6vQ_F0sLBAOX';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Converte formato do banco (snake_case) para o formato do app (camelCase)
+    function doBancoParaApp(row) {
+      return {
+        id: Number(row.id),
+        nome: row.nome,
+        endereco: row.endereco || 'Endereço não informado',
+        telefone: row.telefone || 'Sem telefone',
+        categoria: row.categoria || 'Lead Importado',
+        site: row.site || '',
+        lat: Number(row.lat),
+        lng: Number(row.lng),
+        geocodificado: !!row.geocodificado,
+        naRota: !!row.na_rota,
+        visitado: !!row.visitado,
+        checkinData: row.checkin_data || '',
+        checkinGPS: row.checkin_gps || '',
+        checkinObs: row.checkin_obs || '',
+        checkinFoto: row.checkin_foto || ''
+      };
+    }
+
+    // Converte formato do app para salvar no banco
+    function doAppParaBanco(l) {
+      return {
+        id: l.id,
+        nome: l.nome,
+        endereco: l.endereco,
+        telefone: l.telefone,
+        categoria: l.categoria,
+        site: l.site || '',
+        lat: l.lat,
+        lng: l.lng,
+        geocodificado: !!l.geocodificado,
+        na_rota: !!l.naRota,
+        visitado: !!l.visitado,
+        checkin_data: l.checkinData || null,
+        checkin_gps: l.checkinGPS || null,
+        checkin_obs: l.checkinObs || null,
+        checkin_foto: l.checkinFoto || null
+      };
+    }
+
+    // Carrega todos os leads da nuvem ao abrir o app
+    async function carregarDaNuvem() {
+      const { data, error } = await sb.from('leads').select('*').order('id', { ascending: true });
+      if (error) {
+        console.warn('Erro ao carregar do Supabase:', error);
+        return;
+      }
+      if (data && data.length > 0) {
+        leads = data.map(doBancoParaApp);
+        salvarLocal();
+        renderizarTudo();
+      }
+    }
+
+    // Salva um ou vários leads na nuvem
+    async function salvarLeadNuvem(lead) {
+      const { error } = await sb.from('leads').upsert(doAppParaBanco(lead));
+      if (error) console.warn('Erro ao salvar lead:', error);
+    }
+
+    async function salvarTodosNuvem(lista) {
+      const payload = lista.map(doAppParaBanco);
+      const { error } = await sb.from('leads').upsert(payload);
+      if (error) console.warn('Erro ao salvar lista:', error);
+    }
+
+    // Escuta atualizações em tempo real (Realtime)
+    sb.channel('leads-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, () => {
+        carregarDaNuvem();
+      })
+      .subscribe();
+
+    carregarDaNuvem();
+
     let leads = [];
     let markers = [];
     let rotaLine = null;
@@ -472,7 +556,7 @@
 
           const precisaGeocoding = leads.some(l => !l.geocodificado);
           document.getElementById('btnGeocoding').classList.toggle('hidden', !precisaGeocoding);
-          salvarLocal();
+          salvarLocal(); salvarTodosNuvem(leads);
           renderizarTudo();
           alert(`${leads.length} leads importados! (${comCoordsReais} posicionados pelas coordenadas exatas do Google Maps!).`);
         }
@@ -510,7 +594,7 @@
 
     function toggleRota(id) {
       const lead = leads.find(l => l.id === id);
-      if (lead) { lead.naRota = !lead.naRota; salvarLocal(); renderizarTudo(); }
+      if (lead) { lead.naRota = !lead.naRota; salvarLocal(); salvarLeadNuvem(lead); renderizarTudo(); }
     }
 
     function limparRota() {
@@ -607,7 +691,7 @@
       leadCheckinAtual.checkinGPS = gpsAtual || 'N/A';
       leadCheckinAtual.checkinObs = document.getElementById('checkinObs').value;
       if (fotoBase64Atual) leadCheckinAtual.checkinFoto = fotoBase64Atual;
-      salvarLocal(); fecharCheckin(); renderizarTudo();
+      salvarLocal(); salvarLeadNuvem(leadCheckinAtual); fecharCheckin(); renderizarTudo();
     }
 
     function renderizarTudo() {
