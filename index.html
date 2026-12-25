@@ -640,25 +640,51 @@
       setTimeout(() => bar.classList.add('hidden'), 3000);
     }
 
+    function obterLeadsFiltrados() {
+      const ehGestor = nivelAcesso === 'admin' || nivelAcesso === 'coord';
+      const ehAdmin = nivelAcesso === 'admin';
+      const filtroVend = ehGestor ? document.getElementById('filtroVendedor').value : 'todos';
+
+      return leads.filter(l => {
+        if (nivelAcesso === 'vendedor' && vendedorUrl) {
+          if ((l.vendedor || '').toLowerCase() !== vendedorUrl) return false;
+        }
+        if (ehGestor) {
+          if (filtroVend === 'sem_vendedor' && l.vendedor) return false;
+          if (filtroVend !== 'todos' && filtroVend !== 'sem_vendedor' && (l.vendedor || '').toLowerCase() !== filtroVend) return false;
+        }
+        if (ehAdmin) {
+          if (filtroSite === 'sem') return !l.site;
+          if (filtroSite === 'com') return !!l.site;
+        }
+        return true;
+      });
+    }
+
     function toggleRota(id) {
       const lead = leads.find(l => l.id === id);
       if (lead) { lead.naRota = !lead.naRota; salvarLocal(); salvarLeadNuvem(lead); renderizarTudo(); }
     }
 
     function limparRota() {
-      leads.forEach(l => l.naRota = false);
-      salvarLocal(); renderizarTudo();
+      const alvo = obterLeadsFiltrados();
+      alvo.forEach(l => {
+        l.naRota = false;
+        salvarLeadNuvem(l);
+      });
+      salvarLocal();
+      renderizarTudo();
     }
 
     function abrirRotaGoogleMaps() {
-      const selecionados = leads.filter(l => l.naRota);
+      const selecionados = obterLeadsFiltrados().filter(l => l.naRota);
       if (!selecionados.length) return alert("Marque pelo menos 1 lead na lista para traçar a rota.");
       const destinos = selecionados.map(l => encodeURIComponent(l.endereco || `${l.lat},${l.lng}`)).join('/');
       window.open(`https://www.google.com/maps/dir/${destinos}`, '_blank');
     }
 
     function enviarRotaWhatsApp() {
-      const selecionados = leads.filter(l => l.naRota);
+      const selecionados = obterLeadsFiltrados().filter(l => l.naRota);
       if (!selecionados.length) return alert("Marque pelo menos 1 empresa na lista para enviar a rota.");
       const destinos = selecionados.map(l => encodeURIComponent(l.endereco || `${l.lat},${l.lng}`)).join('/');
       const linkMaps = `https://www.google.com/maps/dir/${destinos}`;
@@ -675,7 +701,7 @@
     }
 
     function imprimirRota() {
-      const selecionados = leads.filter(l => l.naRota);
+      const selecionados = obterLeadsFiltrados().filter(l => l.naRota);
       if (!selecionados.length) return alert("Marque pelo menos 1 empresa na lista para imprimir a rota.");
       const hoje = new Date().toLocaleDateString('pt-BR');
       const linhas = selecionados.map((l, i) => `
@@ -808,8 +834,6 @@
         if ([...sel.options].some(o => o.value === valorAtual)) sel.value = valorAtual;
       }
 
-      const filtroVend = ehGestor ? document.getElementById('filtroVendedor').value : 'todos';
-
       const infoVend = document.getElementById('infoVendedorAtivo');
       if (infoVend) {
         if (nivelAcesso === 'vendedor' && vendedorUrl) {
@@ -820,21 +844,7 @@
         }
       }
 
-      const filtrados = leads.filter(l => {
-        if (nivelAcesso === 'vendedor' && vendedorUrl) {
-          if ((l.vendedor || '').toLowerCase() !== vendedorUrl) return false;
-        }
-        if (ehGestor) {
-          if (filtroVend === 'sem_vendedor' && l.vendedor) return false;
-          if (filtroVend !== 'todos' && filtroVend !== 'sem_vendedor' && (l.vendedor || '').toLowerCase() !== filtroVend) return false;
-        }
-        if (ehAdmin) {
-          if (filtroSite === 'sem') return !l.site;
-          if (filtroSite === 'com') return !!l.site;
-        }
-        return true;
-      });
-
+      const filtrados = obterLeadsFiltrados();
       const naRotaLista = filtrados.filter(l => l.naRota);
       document.getElementById('totalLeads').innerText = filtrados.length;
       document.getElementById('totalRota').innerText = naRotaLista.length;
