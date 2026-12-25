@@ -534,14 +534,14 @@
       return match ? { lat: parseFloat(match[1]), lng: parseFloat(match[2]) } : null;
     }
 
-    function importarCSV(event) {
+    async function importarCSV(event) {
       const file = event.target.files[0];
       if (!file) return;
 
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
-        complete: function(results) {
+        complete: async function(results) {
           const rows = results.data;
           if (!rows.length) return;
 
@@ -559,12 +559,32 @@
           const validas = rows.filter(r => r[colNome] && String(r[colNome]).trim() !== '');
           let comCoordsReais = 0;
 
-          leads = validas.slice(0, 200).map((row, index) => {
+          const substituir = confirm(
+            `Encontrados ${validas.length} leads no CSV.\n\n` +
+            `• Clique em OK para SUBSTITUIR toda a lista atual (apaga os antigos do banco).\n` +
+            `• Clique em CANCELAR para apenas ADICIONAR novos (sem duplicar os que já existem).`
+          );
+
+          if (substituir) {
+            // Remove todos os leads antigos do Supabase antes de inserir os novos
+            const { error: delError } = await sb.from('leads').delete().neq('id', 0);
+            if (delError) console.warn('Erro ao limpar leads antigos:', delError);
+            leads = [];
+          }
+
+          const nomesExistentes = new Set(leads.map(l => l.nome.trim().toLowerCase()));
+          const novosLeads = [];
+
+          validas.slice(0, 200).forEach((row, index) => {
+            const nome = String(row[colNome]).trim();
+            if (!substituir && nomesExistentes.has(nome.toLowerCase())) return;
+
             const coords = colMaps ? extrairCoordenadasMaps(row[colMaps]) : null;
             if (coords) comCoordsReais++;
-            return {
+
+            novosLeads.push({
               id: Date.now() + index,
-              nome: String(row[colNome]).trim(),
+              nome,
               endereco: (colEnd && row[colEnd]) ? String(row[colEnd]).trim() : "Endereço não informado",
               telefone: (colTel && row[colTel]) ? String(row[colTel]).trim() : "Sem telefone",
               categoria: (colCat && row[colCat]) ? String(row[colCat]).trim() : "Lead Importado",
@@ -578,14 +598,18 @@
               checkinData: "",
               checkinGPS: "",
               checkinObs: ""
-            };
+            });
           });
+
+          leads = substituir ? novosLeads : [...leads, ...novosLeads];
 
           const precisaGeocoding = leads.some(l => !l.geocodificado);
           document.getElementById('btnGeocoding').classList.toggle('hidden', !precisaGeocoding);
-          salvarLocal(); salvarTodosNuvem(leads);
+          salvarLocal();
+          if (novosLeads.length > 0) await salvarTodosNuvem(novosLeads);
           renderizarTudo();
-          alert(`${leads.length} leads importados! (${comCoordsReais} posicionados pelas coordenadas exatas do Google Maps!).`);
+          event.target.value = ''; // Permite reimportar o mesmo arquivo se precisar
+          alert(`${novosLeads.length} leads importados! (${comCoordsReais} com coordenadas exatas do Google Maps).`);
         }
       });
     }
