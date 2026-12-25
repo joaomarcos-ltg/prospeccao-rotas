@@ -71,7 +71,7 @@
       <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
         🛰️ <span data-i18n="btnGeo">Localizar Endereços</span>
       </button>
-      <label class="px-3 py-1.5 text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
+      <label id="labelImportarCSV" class="hidden class="px-3 py-1.5 text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
         📂 <span data-i18n="btnImport">Importar CSV</span>
         <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importarCSV(event)" />
       </label>
@@ -221,11 +221,10 @@
         <button onclick="document.getElementById('modalManual').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
       </div>
       <div class="p-4 space-y-2.5 text-xs text-slate-300 leading-relaxed max-h-[65vh] overflow-y-auto">
-        <p><b class="text-white">1. Preparar a Planilha (CSV):</b> Você pode montar sua lista no Excel ou Planilhas Google usando estas colunas (na primeira linha): <b>nome</b>, <b>endereco</b>, <b>telefone</b>, <b>categoria</b> e <b>site</b> (opcional). Depois, basta salvar ou baixar no formato <b>CSV</b>.</p>
-        <p><b class="text-white">2. Importar Leads:</b> Clique em <b>Importar CSV</b> no topo e selecione o arquivo salvo no seu computador ou celular.</p>
-        <p><b class="text-white">3. Montar a Rota:</b> Marque a caixinha ao lado das empresas desejadas. Os pinos da rota ficam <b>laranja</b> e conectados por linha tracejada no mapa.</p>
-        <p><b class="text-white">4. Enviar ao Vendedor:</b> Clique em <b>Enviar no WhatsApp</b> para mandar a lista formatada + link do Google Maps + link de Check-in, ou em <b>Imprimir / PDF</b> para gerar uma folha A4 limpa.</p>
-        <p><b class="text-white">5. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar data, hora, localização GPS e observações. O pino ficará <b>verde</b>.</p>
+        <p><b class="text-white">1. Lista de Empresas (Coordenação):</b> A importação da planilha de clientes (formato <b>CSV</b>, com as colunas <i>nome</i>, <i>endereco</i>, <i>telefone</i>, <i>categoria</i> e <i>site</i> opcional) é realizada exclusivamente pela coordenação ou administração, mediante acesso com chave restrita.</p>
+        <p><b class="text-white">2. Montar a Rota:</b> Marque a caixinha ao lado das empresas desejadas. Os pinos da rota ficam <b>laranja</b> e conectados por linha tracejada no mapa.</p>
+        <p><b class="text-white">3. Enviar ou Imprimir:</b> Clique em <b>Enviar no WhatsApp</b> para mandar a lista formatada + link do Google Maps + link de Check-in, ou em <b>Imprimir / PDF</b> para gerar uma folha A4 limpa.</p>
+        <p><b class="text-white">4. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar data, hora, localização GPS e observações. As anotações anteriores ficam salvas no histórico e o pino fica <b>verde</b>.</p>
         <p class="pt-2 text-[11px] text-slate-400 border-t border-slate-800">⚡ <i>Os dados e check-ins são sincronizados em tempo real entre computador e celular.</i></p>
       </div>
       <div class="p-3 border-t border-slate-800 text-right">
@@ -361,6 +360,7 @@
         document.getElementById('painelFiltroSite').classList.add('hidden');
         document.getElementById('painelGestao').classList.add('hidden');
         document.getElementById('badgeAdmin').classList.add('hidden');
+        document.getElementById('labelImportarCSV').classList.add('hidden');
         renderizarTudo();
         return;
       }
@@ -374,6 +374,7 @@
         badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 font-semibold';
         document.getElementById('painelFiltroSite').classList.remove('hidden');
         document.getElementById('painelGestao').classList.remove('hidden');
+        document.getElementById('labelImportarCSV').classList.remove('hidden');
         renderizarTudo();
       } else if (tentativa === SENHA_COORD) {
         nivelAcesso = 'coord';
@@ -381,6 +382,7 @@
         badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/40 font-semibold';
         document.getElementById('painelFiltroSite').classList.add('hidden');
         document.getElementById('painelGestao').classList.remove('hidden');
+        document.getElementById('labelImportarCSV').classList.remove('hidden');
         renderizarTudo();
       }
     }
