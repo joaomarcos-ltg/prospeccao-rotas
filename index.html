@@ -56,18 +56,16 @@
       </div>
     </div>
 
-    <!-- Navegação + Idiomas + Ações -->
+    <!-- Navegação + Ações -->
     <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
-      </a>
       <button onclick="abrirModalManual()" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-amber-300 transition">
         📖 <span data-i18n="navManual">Manual</span>
       </button>
-      </a>
 
       <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
         🛰️ <span data-i18n="btnGeo">Localizar Endereços</span>
       </button>
-      <label id="labelImportarCSV" class="hidden class="px-3 py-1.5 text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
+      <label id="labelImportarCSV" class="hidden px-3 py-1.5 text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg cursor-pointer transition">
         📂 <span data-i18n="btnImport">Importar CSV</span>
         <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importarCSV(event)" />
       </label>
@@ -566,7 +564,6 @@
           );
 
           if (substituir) {
-            // Remove todos os leads antigos do Supabase antes de inserir os novos
             const { error: delError } = await sb.from('leads').delete().neq('id', 0);
             if (delError) console.warn('Erro ao limpar leads antigos:', delError);
             leads = [];
@@ -608,7 +605,7 @@
           salvarLocal();
           if (novosLeads.length > 0) await salvarTodosNuvem(novosLeads);
           renderizarTudo();
-          event.target.value = ''; // Permite reimportar o mesmo arquivo se precisar
+          event.target.value = '';
           alert(`${novosLeads.length} leads importados! (${comCoordsReais} com coordenadas exatas do Google Maps).`);
         }
       });
@@ -814,14 +811,14 @@
       const filtroVend = ehGestor ? document.getElementById('filtroVendedor').value : 'todos';
 
       const infoVend = document.getElementById('infoVendedorAtivo');
-        if (infoVend) {
-          if (nivelAcesso === 'vendedor' && vendedorUrl) {
-            infoVend.innerText = `👤 Carteira de: ${vendedorUrl.toUpperCase()}`;
-            infoVend.classList.remove('hidden');
-          } else {
-            infoVend.classList.add('hidden');
-          }
+      if (infoVend) {
+        if (nivelAcesso === 'vendedor' && vendedorUrl) {
+          infoVend.innerText = `👤 Carteira de: ${vendedorUrl.toUpperCase()}`;
+          infoVend.classList.remove('hidden');
+        } else {
+          infoVend.classList.add('hidden');
         }
+      }
 
       const filtrados = leads.filter(l => {
         if (nivelAcesso === 'vendedor' && vendedorUrl) {
@@ -838,14 +835,18 @@
         return true;
       });
 
-      const naRotaLista = leads.filter(l => l.naRota);
+      const naRotaLista = filtrados.filter(l => l.naRota);
       document.getElementById('totalLeads').innerText = filtrados.length;
       document.getElementById('totalRota').innerText = naRotaLista.length;
       document.getElementById('totalVisitados').innerText = filtrados.filter(l => l.visitado).length;
 
       markers.forEach(m => map.removeLayer(m));
       markers = [];
-      if (rotaLine) map.removeLayer(rotaLine);
+      if (rotaLine) {
+        if (Array.isArray(rotaLine)) rotaLine.forEach(l => map.removeLayer(l));
+        else map.removeLayer(rotaLine);
+        rotaLine = null;
+      }
 
       if (filtrados.length === 0) {
         lista.innerHTML = `<div class="text-center py-10 text-slate-500 text-xs">Nenhum lead neste filtro.</div>`;
@@ -892,10 +893,20 @@
         </div>`;
       }).join('');
 
-      const coordsRota = [];
+      // Paleta de cores por vendedor (mantém verde para visitado)
+      const paletaCores = ['#f59e0b', '#38bdf8', '#a855f7', '#f43f5e', '#14b8a6', '#eab308'];
+      const vendedoresMap = [...new Set(leads.map(l => (l.vendedor || '').toLowerCase()).filter(Boolean))].sort();
+      const corDoVendedor = (nome) => {
+        if (!nome) return '#f59e0b';
+        const i = vendedoresMap.indexOf(nome.toLowerCase());
+        return paletaCores[i >= 0 ? i % paletaCores.length : 0];
+      };
+
       filtrados.forEach((lead, idx) => {
         const n = idx + 1;
-        const cor = lead.visitado ? '#10b981' : (lead.naRota ? '#f59e0b' : '#38bdf8');
+        const cor = lead.visitado
+          ? '#10b981'
+          : (lead.naRota ? (ehGestor ? corDoVendedor(lead.vendedor) : '#f59e0b') : '#38bdf8');
         const icon = L.divIcon({
           className: '',
           html: `<div class="pin-numerado" style="width:26px;height:26px;background:${cor};color:#0f172a;">${n}</div>`,
@@ -906,6 +917,7 @@
           <div style="color:#0f172a;min-width:180px;">
             <strong>#${n} — ${lead.nome}</strong><br/><small>${lead.endereco}</small><br/>
             <span style="color:#059669;font-weight:bold;">${lead.telefone}</span><br/>
+            ${ehGestor && lead.vendedor ? `<span style="font-size:11px;color:#475569;font-weight:bold;">👤 ${lead.vendedor}</span><br/>` : ''}
             ${ehAdmin ? (lead.site ? `<a href="${lead.site}" target="_blank" style="font-size:11px;color:#0284c7;">🌐 Abrir site</a><br/>` : `<span style="font-size:11px;color:#e11d48;font-weight:bold;">🎯 Sem site</span><br/>`) : ''}
             ${lead.checkinObs ? `<div style="font-size:10px;background:#f1f5f9;padding:4px;border-radius:4px;margin-top:4px;white-space:pre-line;">${lead.checkinObs}</div>` : ''}
             <div style="display:flex;gap:4px;margin-top:6px;">
@@ -916,10 +928,23 @@
         markers.push(marker);
       });
 
-      naRotaLista.forEach(l => coordsRota.push([l.lat, l.lng]));
-      if (coordsRota.length > 1) {
-        rotaLine = L.polyline(coordsRota, { color: '#f59e0b', weight: 3, dashArray: '6, 6' }).addTo(map);
-      }
+      // Desenha uma linha tracejada separada para cada vendedor (em sua própria cor)
+      rotaLine = [];
+      const gruposRota = {};
+      naRotaLista.forEach(l => {
+        const chave = ehGestor ? (l.vendedor || 'sem_vendedor').toLowerCase() : 'minha_rota';
+        if (!gruposRota[chave]) gruposRota[chave] = [];
+        gruposRota[chave].push([l.lat, l.lng]);
+      });
+
+      Object.entries(gruposRota).forEach(([chave, coords]) => {
+        if (coords.length > 1) {
+          const corLinha = ehGestor ? corDoVendedor(chave === 'sem_vendedor' ? '' : chave) : '#f59e0b';
+          const linha = L.polyline(coords, { color: corLinha, weight: 3, dashArray: '6, 6' }).addTo(map);
+          rotaLine.push(linha);
+        }
+      });
+
       if (markers.length > 0) {
         map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2));
       }
