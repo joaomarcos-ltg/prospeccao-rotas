@@ -41,9 +41,7 @@
 
   <!-- Cabeçalho Oficial LTG -->
   <header class="bg-slate-900 border-b border-slate-800 px-3 md:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-    <!-- Logo + Título -->
     <div class="flex items-center gap-3">
-      <!-- Clique 3x no logo LTG para ativar/desativar o Modo Coordenador / Admin -->
       <div id="logoLT" onclick="cliqueLogoSecreto()" title="Legião Técnica Group" class="w-11 h-11 rounded-full bg-slate-950/60 border border-amber-400/30 flex items-center justify-center p-0.5 cursor-pointer select-none shrink-0 hover:border-amber-400/70 transition">
         <img src="ltg-logo.png" alt="Logo LTG" class="w-full h-full object-contain rounded-full" />
       </div>
@@ -56,7 +54,6 @@
       </div>
     </div>
 
-    <!-- Navegação + Ações -->
     <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
       <button onclick="abrirModalManual()" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-amber-300 transition">
         📖 <span data-i18n="navManual">Manual</span>
@@ -80,10 +77,10 @@
 
   <!-- Conteúdo Principal -->
   <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
-    
+
     <!-- Painel Lateral Esquerdo -->
-    <aside class="w-full md:w-[410px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-[360px] md:h-full">
-      
+    <aside class="w-full md:w-[420px] bg-slate-900/70 border-r border-slate-800 flex flex-col h-[380px] md:h-full">
+
       <div class="p-3.5 border-b border-slate-800 bg-slate-900 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -113,11 +110,27 @@
           <div class="flex gap-1.5">
             <select id="filtroVendedor" onchange="renderizarTudo()" class="flex-1 py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
               <option value="todos">👥 Todos os vendedores</option>
-              <option value="sem_vendedor">⚪ Sem vendedor atribuído</option>
+              <option value="sem_vendedor">⚪ Sem vendedor</option>
             </select>
-            <button onclick="exportarRelatorioCSV()" class="px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-md transition shrink-0">
-              📥 Relatório CSV
+            <button onclick="abrirDashboard()" class="px-2.5 py-1.5 text-[11px] font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-md transition shrink-0">
+              📊 Dashboard
             </button>
+            <button onclick="exportarRelatorioCSV()" class="px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-md transition shrink-0">
+              📥 CSV
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select id="filtroBairro" onchange="renderizarTudo()" class="py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
+              <option value="todos">🏘️ Todos os bairros</option>
+              <option value="sem_bairro">⚪ Sem bairro</option>
+            </select>
+            <select id="filtroClassificacao" onchange="renderizarTudo()" class="py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
+              <option value="todos">🏷️ Todas (1x/2x/3x)</option>
+              <option value="1x">🔥 1x — Quente</option>
+              <option value="2x">⚡ 2x — Morno</option>
+              <option value="3x">❄️ 3x — Frio</option>
+              <option value="sem">⚪ Sem classificação</option>
+            </select>
           </div>
         </div>
 
@@ -189,10 +202,21 @@
         <button onclick="fecharCheckin()" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
       </div>
 
-      <div class="p-4 space-y-4">
+      <div class="p-4 space-y-3">
         <div class="bg-slate-800/70 p-3 rounded-lg text-xs space-y-1">
           <p class="text-slate-400">📅 Data/Hora: <span id="checkinDataHora" class="text-white font-semibold"></span></p>
           <p class="text-slate-400">📍 GPS Real: <span id="checkinGPS" class="text-sky-400 font-semibold">Capturando...</span></p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 bg-slate-800/40 p-2.5 rounded-lg border border-slate-800">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">🤝 Quem indicou? (opcional)</label>
+            <input type="text" id="checkinIndicadoPor" placeholder="Ex: Marcelo da Loja X" class="w-full bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <label class="flex items-center gap-2 text-[11px] text-amber-300 cursor-pointer select-none">
+            <input type="checkbox" id="checkinCashbackPago" class="accent-emerald-500 w-3.5 h-3.5" />
+            <span>💰 Cashback de 10% já foi pago ao indicador</span>
+          </label>
         </div>
 
         <div>
@@ -209,6 +233,20 @@
     </div>
   </div>
 
+  <!-- Modal Dashboard Estatístico (Coordenador e Admin Master) -->
+  <div id="modalDashboard" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-amber-400">📊 Dashboard Comercial — Prospecção & Rotas</h2>
+        <button onclick="document.getElementById('modalDashboard').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+      <div id="dashboardBody" class="p-4 space-y-4 max-h-[75vh] overflow-y-auto text-xs"></div>
+      <div class="p-3 border-t border-slate-800 text-right">
+        <button onclick="document.getElementById('modalDashboard').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Manual Rápido -->
   <div id="modalManual" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl">
@@ -217,10 +255,10 @@
         <button onclick="document.getElementById('modalManual').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
       </div>
       <div class="p-4 space-y-2.5 text-xs text-slate-300 leading-relaxed max-h-[65vh] overflow-y-auto">
-        <p><b class="text-white">1. Lista de Empresas (Coordenação):</b> A importação da planilha de clientes (formato <b>CSV</b>, com as colunas <i>nome</i>, <i>endereco</i>, <i>telefone</i>, <i>categoria</i> e <i>site</i> opcional) é realizada exclusivamente pela coordenação ou administração, mediante acesso com chave restrita.</p>
-        <p><b class="text-white">2. Montar a Rota:</b> Marque a caixinha ao lado das empresas desejadas. Os pinos da rota ficam <b>laranja</b> e conectados por linha tracejada no mapa.</p>
+        <p><b class="text-white">1. Lista de Empresas (Coordenação):</b> A importação da planilha de clientes (formato <b>CSV</b>, com as colunas <i>nome</i>, <i>endereco</i>, <i>telefone</i>, <i>categoria</i>, <i>bairro</i> e <i>site</i> opcionais) é realizada exclusivamente pela coordenação ou administração, mediante acesso com chave restrita.</p>
+        <p><b class="text-white">2. Montar a Rota:</b> Marque a caixinha ao lado das empresas desejadas. Os pinos da rota ficam destacados e conectados por linha tracejada no mapa.</p>
         <p><b class="text-white">3. Enviar ou Imprimir:</b> Clique em <b>Enviar no WhatsApp</b> para mandar a lista formatada + link do Google Maps + link de Check-in, ou em <b>Imprimir / PDF</b> para gerar uma folha A4 limpa.</p>
-        <p><b class="text-white">4. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar data, hora, localização GPS e observações. As anotações anteriores ficam salvas no histórico e o pino fica <b>verde</b>.</p>
+        <p><b class="text-white">4. Registrar Visita (Check-in):</b> No celular ou PC, clique em <b>Check-in</b> no card da empresa para registrar data, hora, localização GPS, indicação/cashback e observações. As anotações anteriores ficam salvas no histórico e o pino fica <b>verde</b>.</p>
         <p class="pt-2 text-[11px] text-slate-400 border-t border-slate-800">⚡ <i>Os dados e check-ins são sincronizados em tempo real entre computador e celular.</i></p>
       </div>
       <div class="p-3 border-t border-slate-800 text-right">
@@ -229,7 +267,7 @@
     </div>
   </div>
 
-  <!-- Modal Documentos Legais (LGPD / Termos / Privacidade / Cookies) -->
+  <!-- Modal Documentos Legais -->
   <div id="modalLegal" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
@@ -244,11 +282,10 @@
   </div>
 
   <script>
-    // ======== Dicionário de Idiomas (PT / EN / ES) ========
+    // ======== Dicionário de Idiomas ========
     const i18n = {
       pt: {
-        appTitle: 'Prospecção & Rotas',
-        appSub: 'Legião Técnica Group • Gestão Comercial',
+        appTitle: 'Prospecção & Rotas', appSub: 'Legião Técnica Group • Gestão Comercial',
         navHome: 'Home', navManual: 'Manual', navApps: 'Central de Apps',
         btnGeo: 'Localizar Endereços', btnImport: 'Importar CSV',
         showing: 'Exibindo', visited: 'Visitados', inRoute: 'Na rota',
@@ -260,53 +297,9 @@
         legalTerms: 'Termos de Uso', legalPrivacy: 'Política de Privacidade', legalCookies: 'Política de Cookies',
         checkinTitle: 'Registrar Visita (Check-in)',
         checkinNotes: '📝 Nova Observação do Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
-      },
-      en: {
-        appTitle: 'Prospecting & Routes',
-        appSub: 'Legião Técnica Group • Sales Management',
-        navHome: 'Home', navManual: 'Guide', navApps: 'Apps Hub',
-        btnGeo: 'Locate Addresses', btnImport: 'Import CSV',
-        showing: 'Showing', visited: 'Visited', inRoute: 'In route',
-        btnMaps: 'Google Maps', btnClear: 'Clear',
-        btnWhats: 'Send on WhatsApp', btnPrint: 'Print / PDF',
-        emptyTitle: 'No leads loaded yet.',
-        emptyHint: 'Click <b>"Import CSV"</b> at the top to load your list.',
-        footerDev: 'Developed by',
-        legalTerms: 'Terms of Use', legalPrivacy: 'Privacy Policy', legalCookies: 'Cookie Policy',
-        checkinTitle: 'Log Visit (Check-in)',
-        checkinNotes: '📝 Sales Rep Notes', btnCancel: 'Cancel', btnConfirm: '✅ Confirm Visit'
-      },
-      es: {
-        appTitle: 'Prospección & Rutas',
-        appSub: 'Legião Técnica Group • Gestión Comercial',
-        navHome: 'Inicio', navManual: 'Manual', navApps: 'Central de Apps',
-        btnGeo: 'Ubicar Direcciones', btnImport: 'Importar CSV',
-        showing: 'Mostrando', visited: 'Visitados', inRoute: 'En ruta',
-        btnMaps: 'Google Maps', btnClear: 'Limpiar',
-        btnWhats: 'Enviar por WhatsApp', btnPrint: 'Imprimir / PDF',
-        emptyTitle: 'Aún no hay prospectos cargados.',
-        emptyHint: 'Haz clic en <b>"Importar CSV"</b> arriba para cargar tu lista.',
-        footerDev: 'Desarrollado por',
-        legalTerms: 'Términos de Uso', legalPrivacy: 'Política de Privacidad', legalCookies: 'Política de Cookies',
-        checkinTitle: 'Registrar Visita (Check-in)',
-        checkinNotes: '📝 Notas del Vendedor', btnCancel: 'Cancelar', btnConfirm: '✅ Confirmar Visita'
       }
     };
 
-    function setIdioma(lang) {
-      localStorage.setItem('ltg_lang', lang);
-      ['pt', 'en', 'es'].forEach(l => {
-        const btn = document.getElementById('lang-' + l);
-        if (btn) btn.classList.toggle('active', l === lang);
-      });
-      const dict = i18n[lang] || i18n.pt;
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (dict[key]) el.innerHTML = dict[key];
-      });
-    }
-
-    // ======== Modais: Manual e Jurídico ========
     function abrirModalManual() {
       document.getElementById('modalManual').classList.remove('hidden');
     }
@@ -326,7 +319,7 @@
       },
       cookies: {
         titulo: 'Política de Cookies & Armazenamento Local',
-        texto: '<p>Este aplicativo utiliza apenas o armazenamento local essencial do navegador (<i>localStorage</i>) para manter sua lista de leads, check-ins e preferência de idioma (PT/EN/ES) salvos entre sessões.</p><p>Não utilizamos cookies de rastreamento publicitário de terceiros.</p>'
+        texto: '<p>Este aplicativo utiliza apenas o armazenamento local essencial do navegador (<i>localStorage</i>) para manter sua lista de leads, check-ins e preferência de idioma salvos entre sessões.</p><p>Não utilizamos cookies de rastreamento publicitário de terceiros.</p>'
       }
     };
 
@@ -338,14 +331,13 @@
       document.getElementById('modalLegal').classList.remove('hidden');
     }
 
-    // ======== Controle de Acesso (3 Níveis: Vendedor / Coordenador / Admin Master) ========
+    // ======== Controle de Acesso (3 Níveis) ========
     const SENHA_ADMIN = 'legiao2026';
     const SENHA_COORD = 'coord2026';
-    let nivelAcesso = 'vendedor'; // 'vendedor' | 'coord' | 'admin'
+    let nivelAcesso = 'vendedor';
     let cliquesLogo = 0;
     let timerCliques = null;
 
-    // Captura ?v=nome na URL para identificar o vendedor
     const paramsUrl = new URLSearchParams(window.location.search);
     const vendedorUrl = (paramsUrl.get('v') || '').trim().toLowerCase();
 
@@ -400,14 +392,14 @@
       }
     });
 
-    // ======== Mapa (centralizado inicialmente em Lins-SP) ========
+    // ======== Mapa ========
     const map = L.map('map').setView([-21.6749, -49.7429], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
     }).addTo(map);
 
-    // ======== CONEXÃO SUPABASE (NUVEM + TEMPO REAL) ========
+    // ======== SUPABASE ========
     const SUPABASE_URL = 'https://ehuolpannnukhfkgkbhx.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_c_52F3grMemzSa5rgbo6vQ_F0sLBAOX';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -419,6 +411,10 @@
         endereco: row.endereco || 'Endereço não informado',
         telefone: row.telefone || 'Sem telefone',
         categoria: row.categoria || 'Lead Importado',
+        bairro: row.bairro || '',
+        classificacao: row.classificacao || '',
+        indicadoPor: row.indicado_por || '',
+        cashbackPago: !!row.cashback_pago,
         site: row.site || '',
         vendedor: row.vendedor || '',
         lat: Number(row.lat),
@@ -439,6 +435,10 @@
         endereco: l.endereco,
         telefone: l.telefone,
         categoria: l.categoria,
+        bairro: l.bairro || '',
+        classificacao: l.classificacao || '',
+        indicado_por: l.indicadoPor || '',
+        cashback_pago: !!l.cashbackPago,
         site: l.site || '',
         vendedor: l.vendedor || '',
         lat: l.lat,
@@ -454,10 +454,7 @@
 
     async function carregarDaNuvem() {
       const { data, error } = await sb.from('leads').select('*').order('id', { ascending: true });
-      if (error) {
-        console.warn('Erro ao carregar do Supabase:', error);
-        return;
-      }
+      if (error) { console.warn('Erro ao carregar do Supabase:', error); return; }
       if (data && data.length > 0) {
         leads = data.map(doBancoParaApp);
         salvarLocal();
@@ -547,12 +544,15 @@
           const acharColuna = (termos, fallback = null) =>
             chaves.find(c => termos.some(t => c.toLowerCase() === t || c.toLowerCase().includes(t))) || fallback;
 
-          const colNome = acharColuna(['xxvwce', 'nome', 'name', 'title', 'empresa', 'qbf1pd'], chaves[0]);
-          const colEnd  = acharColuna(['w4efsd 4', 'ender', 'address', 'rua', 'local']);
-          const colTel  = acharColuna(['usdlk', 'tel', 'phone', 'fone', 'whats']);
-          const colCat  = acharColuna(['w4efsd', 'cat', 'tipo', 'segmento']);
-          const colSite = acharColuna(['lcr4fd href', 'site', 'web', 'url', 'link', 'dominio']);
-          const colMaps = acharColuna(['hfpxzc href', 'maps']);
+          const colNome   = acharColuna(['xxvwce', 'nome', 'name', 'title', 'empresa', 'qbf1pd'], chaves[0]);
+          const colEnd    = acharColuna(['w4efsd 4', 'ender', 'address', 'rua', 'local']);
+          const colTel    = acharColuna(['usdlk', 'tel', 'phone', 'fone', 'whats']);
+          const colCat    = acharColuna(['w4efsd', 'cat', 'tipo', 'segmento']);
+          const colBairro = acharColuna(['bairro', 'neighborhood', 'regiao', 'setor']);
+          const colClass  = acharColuna(['classificacao', 'classif', 'lista', 'temp']);
+          const colInd    = acharColuna(['indicado', 'indicacao', 'ref']);
+          const colSite   = acharColuna(['lcr4fd href', 'site', 'web', 'url', 'link', 'dominio']);
+          const colMaps   = acharColuna(['hfpxzc href', 'maps']);
 
           const validas = rows.filter(r => r[colNome] && String(r[colNome]).trim() !== '');
           let comCoordsReais = 0;
@@ -579,12 +579,19 @@
             const coords = colMaps ? extrairCoordenadasMaps(row[colMaps]) : null;
             if (coords) comCoordsReais++;
 
+            const classRaw = (colClass && row[colClass]) ? String(row[colClass]).trim().toLowerCase() : '';
+            const classValida = ['1x', '2x', '3x'].includes(classRaw) ? classRaw : '';
+
             novosLeads.push({
               id: Date.now() + index,
               nome,
               endereco: (colEnd && row[colEnd]) ? String(row[colEnd]).trim() : "Endereço não informado",
               telefone: (colTel && row[colTel]) ? String(row[colTel]).trim() : "Sem telefone",
               categoria: (colCat && row[colCat]) ? String(row[colCat]).trim() : "Lead Importado",
+              bairro: (colBairro && row[colBairro]) ? String(row[colBairro]).trim() : "",
+              classificacao: classValida,
+              indicadoPor: (colInd && row[colInd]) ? String(row[colInd]).trim() : "",
+              cashbackPago: false,
               site: (colSite && row[colSite]) ? normalizarUrl(String(row[colSite])) : "",
               vendedor: "",
               lat: coords ? coords.lat : -21.6749 + (Math.random() - 0.5) * 0.03,
@@ -644,6 +651,8 @@
       const ehGestor = nivelAcesso === 'admin' || nivelAcesso === 'coord';
       const ehAdmin = nivelAcesso === 'admin';
       const filtroVend = ehGestor ? document.getElementById('filtroVendedor').value : 'todos';
+      const filtroBairro = ehGestor ? document.getElementById('filtroBairro').value : 'todos';
+      const filtroClass = ehGestor ? document.getElementById('filtroClassificacao').value : 'todos';
 
       return leads.filter(l => {
         if (nivelAcesso === 'vendedor' && vendedorUrl) {
@@ -652,6 +661,12 @@
         if (ehGestor) {
           if (filtroVend === 'sem_vendedor' && l.vendedor) return false;
           if (filtroVend !== 'todos' && filtroVend !== 'sem_vendedor' && (l.vendedor || '').toLowerCase() !== filtroVend) return false;
+
+          if (filtroBairro === 'sem_bairro' && l.bairro) return false;
+          if (filtroBairro !== 'todos' && filtroBairro !== 'sem_bairro' && (l.bairro || '').toLowerCase() !== filtroBairro) return false;
+
+          if (filtroClass === 'sem' && l.classificacao) return false;
+          if (filtroClass !== 'todos' && filtroClass !== 'sem' && l.classificacao !== filtroClass) return false;
         }
         if (ehAdmin) {
           if (filtroSite === 'sem') return !l.site;
@@ -692,7 +707,7 @@
 
       let msg = `*📋 ROTA DE VISITAS — ${hoje}*\nTotal de paradas: ${selecionados.length}\n\n`;
       selecionados.forEach((l, i) => {
-        msg += `*${i + 1}. ${l.nome}*\n📍 ${l.endereco}\n`;
+        msg += `*${i + 1}. ${l.nome}*\n📍 ${l.endereco}${l.bairro ? ` (${l.bairro})` : ''}\n`;
         if (l.telefone && l.telefone !== 'Sem telefone') msg += `📞 ${l.telefone}\n`;
         msg += `\n`;
       });
@@ -707,7 +722,7 @@
       const linhas = selecionados.map((l, i) => `
         <tr>
           <td style="text-align:center;font-weight:bold;">${i + 1}</td>
-          <td><strong>${l.nome}</strong><br><small style="color:#555;">${l.categoria}</small></td>
+          <td><strong>${l.nome}</strong><br><small style="color:#555;">${l.categoria}${l.bairro ? ` • ${l.bairro}` : ''}</small></td>
           <td>${l.endereco}</td>
           <td>${l.telefone}</td>
           <td style="width:160px;"></td>
@@ -729,6 +744,8 @@
       document.getElementById('checkinNomeLead').innerText = lead.nome;
       document.getElementById('checkinDataHora').innerText = new Date().toLocaleString('pt-BR');
       document.getElementById('checkinObs').value = '';
+      document.getElementById('checkinIndicadoPor').value = lead.indicadoPor || '';
+      document.getElementById('checkinCashbackPago').checked = !!lead.cashbackPago;
       document.getElementById('checkinGPS').innerText = "Capturando...";
       document.getElementById('modalCheckin').classList.remove('hidden');
 
@@ -763,6 +780,8 @@
       leadCheckinAtual.visitado = true;
       leadCheckinAtual.checkinData = agora;
       leadCheckinAtual.checkinGPS = gpsAtual || 'N/A';
+      leadCheckinAtual.indicadoPor = (document.getElementById('checkinIndicadoPor').value || '').trim();
+      leadCheckinAtual.cashbackPago = document.getElementById('checkinCashbackPago').checked;
 
       if (novaObs) {
         const prefixo = autor ? `[${agora} • ${autor}]` : `[${agora}]`;
@@ -785,7 +804,7 @@
     function atribuirVendedor(id) {
       const lead = leads.find(l => l.id === id);
       if (!lead) return;
-      const nome = prompt(`Atribuir vendedor para "${lead.nome}" (ex: carlos).\nDeixe vazio para remover:`, lead.vendedor || '');
+      const nome = prompt(`Atribuir vendedor para "${lead.nome}" (ex: marco).\nDeixe vazio para remover:`, lead.vendedor || '');
       if (nome === null) return;
       lead.vendedor = nome.trim().toLowerCase();
       salvarLocal();
@@ -793,16 +812,159 @@
       renderizarTudo();
     }
 
+    function editarBairro(id) {
+      const lead = leads.find(l => l.id === id);
+      if (!lead) return;
+      const bairro = prompt(`Bairro de "${lead.nome}":\n(Deixe vazio para limpar)`, lead.bairro || '');
+      if (bairro === null) return;
+      lead.bairro = bairro.trim();
+      salvarLocal();
+      salvarLeadNuvem(lead);
+      renderizarTudo();
+    }
+
+    function alternarClassificacao(id) {
+      const lead = leads.find(l => l.id === id);
+      if (!lead) return;
+      const ciclo = ['', '1x', '2x', '3x'];
+      const idx = ciclo.indexOf(lead.classificacao || '');
+      lead.classificacao = ciclo[(idx + 1) % ciclo.length];
+      salvarLocal();
+      salvarLeadNuvem(lead);
+      renderizarTudo();
+    }
+
+    function toggleCashback(id) {
+      const lead = leads.find(l => l.id === id);
+      if (!lead) return;
+      lead.cashbackPago = !lead.cashbackPago;
+      salvarLocal();
+      salvarLeadNuvem(lead);
+      renderizarTudo();
+    }
+
+    function abrirDashboard() {
+      const total = leads.length;
+      const visitados = leads.filter(l => l.visitado).length;
+      const pendentes = total - visitados;
+      const pct = total ? Math.round((visitados / total) * 100) : 0;
+
+      // Por vendedor
+      const porVend = {};
+      leads.forEach(l => {
+        const v = (l.vendedor || 'Sem vendedor').toUpperCase();
+        if (!porVend[v]) porVend[v] = { total: 0, visitados: 0 };
+        porVend[v].total++;
+        if (l.visitado) porVend[v].visitados++;
+      });
+
+      // Por bairro
+      const porBairro = {};
+      leads.forEach(l => {
+        const b = l.bairro || 'Sem bairro';
+        if (!porBairro[b]) porBairro[b] = { total: 0, visitados: 0 };
+        porBairro[b].total++;
+        if (l.visitado) porBairro[b].visitados++;
+      });
+
+      // Classificação 1x / 2x / 3x
+      const c1 = leads.filter(l => l.classificacao === '1x').length;
+      const c2 = leads.filter(l => l.classificacao === '2x').length;
+      const c3 = leads.filter(l => l.classificacao === '3x').length;
+
+      // Indicações / Cashback
+      const comInd = leads.filter(l => l.indicadoPor);
+      const cbPagos = comInd.filter(l => l.cashbackPago).length;
+      const cbPendentes = comInd.length - cbPagos;
+
+      const htmlVend = Object.entries(porVend).sort((a, b) => b[1].total - a[1].total).map(([v, d]) => {
+        const p = d.total ? Math.round((d.visitados / d.total) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-200 font-semibold">${v}</span>
+              <span class="text-slate-400">${d.visitados}/${d.total} (${p}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width:${p}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const htmlBairro = Object.entries(porBairro).sort((a, b) => b[1].total - a[1].total).map(([b, d]) =>
+        `<div class="flex justify-between py-1 border-b border-slate-800/70">
+          <span class="text-slate-300">${b}</span>
+          <span class="text-amber-300 font-semibold">${d.visitados}/${d.total}</span>
+        </div>`
+      ).join('');
+
+      document.getElementById('dashboardBody').innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="bg-slate-800/70 border border-slate-700 rounded-lg p-3 text-center">
+            <p class="text-[10px] text-slate-400 uppercase">Total Leads</p>
+            <p class="text-xl font-black text-white">${total}</p>
+          </div>
+          <div class="bg-emerald-950/50 border border-emerald-700/50 rounded-lg p-3 text-center">
+            <p class="text-[10px] text-emerald-300 uppercase">Visitados</p>
+            <p class="text-xl font-black text-emerald-400">${visitados}</p>
+          </div>
+          <div class="bg-amber-950/40 border border-amber-700/40 rounded-lg p-3 text-center">
+            <p class="text-[10px] text-amber-300 uppercase">Pendentes</p>
+            <p class="text-xl font-black text-amber-400">${pendentes}</p>
+          </div>
+          <div class="bg-sky-950/40 border border-sky-700/40 rounded-lg p-3 text-center">
+            <p class="text-[10px] text-sky-300 uppercase">Conclusão</p>
+            <p class="text-xl font-black text-sky-400">${pct}%</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-3 space-y-2">
+            <h3 class="text-xs font-bold text-white">👥 Desempenho por Vendedor</h3>
+            ${htmlVend || '<p class="text-slate-500">Sem dados.</p>'}
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-3 space-y-1.5">
+            <h3 class="text-xs font-bold text-white">🏘️ Leads por Bairro</h3>
+            <div class="max-h-36 overflow-y-auto">${htmlBairro || '<p class="text-slate-500">Sem dados.</p>'}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-3">
+            <h3 class="text-xs font-bold text-white mb-2">🏷️ Classificação (1x / 2x / 3x)</h3>
+            <div class="flex gap-2">
+              <span class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">🔥 1x: ${c1}</span>
+              <span class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">⚡ 2x: ${c2}</span>
+              <span class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold">❄️ 3x: ${c3}</span>
+            </div>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-3">
+            <h3 class="text-xs font-bold text-white mb-2">🤝 Indicações & Cashback 10%</h3>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-2 py-1 rounded bg-slate-700 text-white font-semibold">Total: ${comInd.length}</span>
+              <span class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">⏳ Pendente: ${cbPendentes}</span>
+              <span class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">✅ Pago: ${cbPagos}</span>
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById('modalDashboard').classList.remove('hidden');
+    }
+
     function exportarRelatorioCSV() {
       if (!leads.length) return alert('Nenhum lead para exportar.');
-      const cabecalho = ['Nome', 'Categoria', 'Endereco', 'Telefone', 'Vendedor', 'Status', 'Ultima_Visita', 'GPS', 'Observacoes'];
+      const cabecalho = ['Nome', 'Categoria', 'Bairro', 'Classificacao', 'Endereco', 'Telefone', 'Vendedor', 'Indicado_Por', 'Cashback_10_Pago', 'Status', 'Ultima_Visita', 'GPS', 'Observacoes'];
       const escapar = v => `"${String(v || '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`;
       const linhas = leads.map(l => [
         escapar(l.nome),
         escapar(l.categoria),
+        escapar(l.bairro),
+        escapar(l.classificacao),
         escapar(l.endereco),
         escapar(l.telefone),
         escapar(l.vendedor),
+        escapar(l.indicadoPor),
+        escapar(l.cashbackPago ? 'SIM' : 'NAO'),
         escapar(l.visitado ? 'VISITADO' : 'PENDENTE'),
         escapar(l.checkinData),
         escapar(l.checkinGPS),
@@ -824,14 +986,20 @@
       const ehGestor = nivelAcesso === 'admin' || nivelAcesso === 'coord';
       const ehAdmin = nivelAcesso === 'admin';
 
-      // Atualiza opções do seletor de vendedores (Coordenador/Admin)
       if (ehGestor) {
-        const sel = document.getElementById('filtroVendedor');
-        const valorAtual = sel.value;
-        const vendedoresUnicos = [...new Set(leads.map(l => (l.vendedor || '').toLowerCase()).filter(Boolean))].sort();
-        sel.innerHTML = `<option value="todos">👥 Todos os vendedores</option><option value="sem_vendedor">⚪ Sem vendedor</option>` +
-          vendedoresUnicos.map(v => `<option value="${v}">👤 ${v}</option>`).join('');
-        if ([...sel.options].some(o => o.value === valorAtual)) sel.value = valorAtual;
+        const selV = document.getElementById('filtroVendedor');
+        const valV = selV.value;
+        const vendUnicos = [...new Set(leads.map(l => (l.vendedor || '').toLowerCase()).filter(Boolean))].sort();
+        selV.innerHTML = `<option value="todos">👥 Todos os vendedores</option><option value="sem_vendedor">⚪ Sem vendedor</option>` +
+          vendUnicos.map(v => `<option value="${v}">👤 ${v}</option>`).join('');
+        if ([...selV.options].some(o => o.value === valV)) selV.value = valV;
+
+        const selB = document.getElementById('filtroBairro');
+        const valB = selB.value;
+        const bairrosUnicos = [...new Set(leads.map(l => (l.bairro || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        selB.innerHTML = `<option value="todos">🏘️ Todos os bairros</option><option value="sem_bairro">⚪ Sem bairro</option>` +
+          bairrosUnicos.map(b => `<option value="${b.toLowerCase()}">${b}</option>`).join('');
+        if ([...selB.options].some(o => o.value === valB)) selB.value = valB;
       }
 
       const infoVend = document.getElementById('infoVendedorAtivo');
@@ -863,6 +1031,13 @@
         return;
       }
 
+      const corClass = {
+        '1x': 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        '2x': 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        '3x': 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        '': 'bg-slate-800 text-slate-400 border-slate-700'
+      };
+
       lista.innerHTML = filtrados.map((lead, idx) => {
         const n = idx + 1;
         const badgeSite = ehAdmin
@@ -873,6 +1048,16 @@
         const btnVendedor = ehGestor
           ? `<button onclick="atribuirVendedor(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">👤 ${lead.vendedor || 'Atribuir'}</button>`
           : '';
+        const btnBairro = ehGestor
+          ? `<button onclick="editarBairro(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">🏘️ ${lead.bairro || 'Bairro'}</button>`
+          : (lead.bairro ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">🏘️ ${lead.bairro}</span>` : '');
+        const btnClass = ehGestor
+          ? `<button onclick="alternarClassificacao(${lead.id})" title="Clique para alternar 1x / 2x / 3x" class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${corClass[lead.classificacao || '']}">${lead.classificacao ? lead.classificacao.toUpperCase() : '—'}</button>`
+          : '';
+        const badgeIndicacao = lead.indicadoPor
+          ? `<button onclick="${ehGestor ? `toggleCashback(${lead.id})` : ''}" class="text-[10px] px-1.5 py-0.5 rounded border ${lead.cashbackPago ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">🤝 ${lead.indicadoPor} • ${lead.cashbackPago ? '10% Pago' : '10% Pend.'}</button>`
+          : '';
+
         return `
         <div class="p-3 rounded-lg border transition ${lead.visitado ? 'bg-emerald-950/30 border-emerald-700/50' : (lead.naRota ? 'bg-amber-500/10 border-amber-500/50' : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600')}">
           <div class="flex items-start gap-3">
@@ -888,14 +1073,17 @@
                   : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 shrink-0">${lead.categoria}</span>`}
               </div>
               <p class="text-xs text-slate-400 mt-0.5 truncate">${lead.endereco}</p>
-              <div class="flex items-center justify-between mt-2 gap-2">
+              <div class="flex items-center justify-between mt-2 gap-2 flex-wrap">
                 <span class="text-xs text-emerald-400 font-medium">${lead.telefone}</span>
-                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                <div class="flex items-center gap-1 flex-wrap justify-end">
+                  ${btnClass}
+                  ${btnBairro}
                   ${btnVendedor}
                   <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">📍 Check-in</button>
                   ${badgeSite}
                 </div>
               </div>
+              ${badgeIndicacao ? `<div class="mt-1.5">${badgeIndicacao}</div>` : ''}
               ${lead.visitado && lead.checkinData ? `<p class="text-[10px] text-emerald-300/80 mt-1.5">Visita em: ${lead.checkinData} ${lead.checkinGPS ? `• GPS: ${lead.checkinGPS}` : ''}</p>` : ''}
               ${lead.checkinObs ? `<p class="text-[10px] text-slate-300 bg-slate-950/60 rounded p-1.5 mt-1.5 whitespace-pre-line border border-slate-800">${lead.checkinObs}</p>` : ''}
             </div>
@@ -903,7 +1091,6 @@
         </div>`;
       }).join('');
 
-      // Paleta de cores por vendedor (mantém verde para visitado)
       const paletaCores = ['#f59e0b', '#38bdf8', '#a855f7', '#f43f5e', '#14b8a6', '#eab308'];
       const vendedoresMap = [...new Set(leads.map(l => (l.vendedor || '').toLowerCase()).filter(Boolean))].sort();
       const corDoVendedor = (nome) => {
@@ -925,7 +1112,7 @@
         const marker = L.marker([lead.lat, lead.lng], { icon }).addTo(map);
         marker.bindPopup(`
           <div style="color:#0f172a;min-width:180px;">
-            <strong>#${n} — ${lead.nome}</strong><br/><small>${lead.endereco}</small><br/>
+            <strong>#${n} — ${lead.nome}</strong><br/><small>${lead.endereco}${lead.bairro ? ` (${lead.bairro})` : ''}</small><br/>
             <span style="color:#059669;font-weight:bold;">${lead.telefone}</span><br/>
             ${ehGestor && lead.vendedor ? `<span style="font-size:11px;color:#475569;font-weight:bold;">👤 ${lead.vendedor}</span><br/>` : ''}
             ${ehAdmin ? (lead.site ? `<a href="${lead.site}" target="_blank" style="font-size:11px;color:#0284c7;">🌐 Abrir site</a><br/>` : `<span style="font-size:11px;color:#e11d48;font-weight:bold;">🎯 Sem site</span><br/>`) : ''}
@@ -938,7 +1125,6 @@
         markers.push(marker);
       });
 
-      // Desenha uma linha tracejada separada para cada vendedor (em sua própria cor)
       rotaLine = [];
       const gruposRota = {};
       naRotaLista.forEach(l => {
@@ -960,7 +1146,6 @@
       }
     }
 
-    // Registra o Service Worker para habilitar instalação como PWA
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
