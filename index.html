@@ -58,14 +58,10 @@
 
     <!-- Navegação + Idiomas + Ações -->
     <div class="flex flex-wrap items-center gap-1.5 md:gap-2">
-      <a href="https://www.legiaotecnica.com.br" target="_blank" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-200 transition">
-        🏠 <span data-i18n="navHome">Home</span>
       </a>
       <button onclick="abrirModalManual()" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-amber-300 transition">
         📖 <span data-i18n="navManual">Manual</span>
       </button>
-      <a href="https://apps.legiaotecnica.com.br" target="_blank" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-slate-200 transition">
-        ← <span data-i18n="navApps">Central de Apps</span>
       </a>
 
       <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
@@ -125,8 +121,10 @@
               📥 Relatório CSV
             </button>
           </div>
-          <div id="infoVendedorAtivo" class="hidden text-[10px] text-amber-300/90 font-medium"></div>
         </div>
+
+        <!-- Faixa discreta que aparece para o vendedor (via ?v=nome) -->
+        <div id="infoVendedorAtivo" class="hidden text-[10px] text-amber-300/90 font-medium pt-1"></div>
 
         <div class="space-y-1.5">
           <div class="flex gap-2">
@@ -814,6 +812,16 @@
       }
 
       const filtroVend = ehGestor ? document.getElementById('filtroVendedor').value : 'todos';
+
+      const infoVend = document.getElementById('infoVendedorAtivo');
+        if (infoVend) {
+          if (nivelAcesso === 'vendedor' && vendedorUrl) {
+            infoVend.innerText = `👤 Carteira de: ${vendedorUrl.toUpperCase()}`;
+            infoVend.classList.remove('hidden');
+          } else {
+            infoVend.classList.add('hidden');
+          }
+        }
 
       const filtrados = leads.filter(l => {
         if (nivelAcesso === 'vendedor' && vendedorUrl) {
