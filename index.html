@@ -35,6 +35,21 @@
     .lang-btn.active {
       background: #f59e0b; color: #020617; font-weight: 800;
     }
+
+body {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+    img { -webkit-user-drag: none; }
+
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen md:h-screen flex flex-col md:overflow-hidden font-sans">
@@ -1152,6 +1167,19 @@
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       });
     }
+
+// ======== Proteção Anti-Cópia (sem bloquear Ctrl+Shift+L do Admin) ========
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+      if (
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+        (e.ctrlKey && ['U', 'S'].includes(e.key.toUpperCase()))
+      ) {
+        e.preventDefault();
+      }
+    });
+
   </script>
 </body>
 </html>
