@@ -145,8 +145,8 @@ body {
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <select id="filtroBairro" onchange="renderizarTudo()" class="py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
-              <option value="todos">🏘️ Todos os bairros</option>
-              <option value="sem_bairro">⚪ Sem bairro</option>
+              <option value="todos">🏙️ Todas as cidades</option>
+              <option value="sem_bairro">⚪ Sem cidade</option>
             </select>
             <select id="filtroClassificacao" onchange="renderizarTudo()" class="py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
               <option value="todos">🏷️ Todas as Temperaturas</option>
@@ -844,7 +844,7 @@ body {
     function editarBairro(id) {
       const lead = leads.find(l => l.id === id);
       if (!lead) return;
-      const bairro = prompt(`Bairro de "${lead.nome}":\n(Deixe vazio para limpar)`, lead.bairro || '');
+      const bairro = prompt(`Cidade de "${lead.nome}":\n(Deixe vazio para limpar)`, lead.bairro || '');
       if (bairro === null) return;
       lead.bairro = bairro.trim();
       salvarLocal();
@@ -890,7 +890,7 @@ body {
       // Por bairro
       const porBairro = {};
       leads.forEach(l => {
-        const b = l.bairro || 'Sem bairro';
+        const b = l.bairro || 'Sem cidade';
         if (!porBairro[b]) porBairro[b] = { total: 0, visitados: 0 };
         porBairro[b].total++;
         if (l.visitado) porBairro[b].visitados++;
@@ -953,7 +953,7 @@ body {
             ${htmlVend || '<p class="text-slate-500">Sem dados.</p>'}
           </div>
           <div class="bg-slate-800/40 border border-slate-800 rounded-lg p-3 space-y-1.5">
-            <h3 class="text-xs font-bold text-white">🏘️ Leads por Bairro</h3>
+            <h3 class="text-xs font-bold text-white">🏙️ Leads por Cidade</h3>
             <div class="max-h-36 overflow-y-auto">${htmlBairro || '<p class="text-slate-500">Sem dados.</p>'}</div>
           </div>
         </div>
@@ -982,7 +982,7 @@ body {
 
     function exportarRelatorioCSV() {
       if (!leads.length) return alert('Nenhum lead para exportar.');
-      const cabecalho = ['Nome', 'Categoria', 'Bairro', 'Classificacao', 'Endereco', 'Telefone', 'Vendedor', 'Indicado_Por', 'Cashback_10_Pago', 'Status', 'Ultima_Visita', 'GPS', 'Observacoes'];
+      const cabecalho = ['Nome', 'Categoria', 'Cidade', 'Classificacao', 'Endereco', 'Telefone', 'Vendedor', 'Indicado_Por', 'Cashback_10_Pago', 'Status', 'Ultima_Visita', 'GPS', 'Observacoes'];
       const escapar = v => `"${String(v || '').replace(/"/g, '""').replace(/\r?\n/g, ' | ')}"`;
       const linhas = leads.map(l => [
         escapar(l.nome),
@@ -1026,7 +1026,7 @@ body {
         const selB = document.getElementById('filtroBairro');
         const valB = selB.value;
         const bairrosUnicos = [...new Set(leads.map(l => (l.bairro || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-        selB.innerHTML = `<option value="todos">🏘️ Todos os bairros</option><option value="sem_bairro">⚪ Sem bairro</option>` +
+        selB.innerHTML = `<option value="todos">🏙️ Todas as cidades</option><option value="sem_bairro">⚪ Sem cidade</option>` +
           bairrosUnicos.map(b => `<option value="${b.toLowerCase()}">${b}</option>`).join('');
         if ([...selB.options].some(o => o.value === valB)) selB.value = valB;
       }
@@ -1085,8 +1085,8 @@ body {
           ? `<button onclick="atribuirVendedor(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">👤 ${lead.vendedor || 'Atribuir'}</button>`
           : '';
         const btnBairro = ehGestor
-          ? `<button onclick="editarBairro(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">🏘️ ${lead.bairro || 'Bairro'}</button>`
-          : (lead.bairro ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">🏘️ ${lead.bairro}</span>` : '');
+          ? `<button onclick="editarBairro(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">🏙️ ${lead.bairro || 'Cidade'}</button>`
+          : (lead.bairro ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">🏙️ ${lead.bairro}</span>` : '');
         const btnClass = ehGestor
           ? `<button onclick="alternarClassificacao(${lead.id})" title="Clique para alternar 1x / 2x / 3x" class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${corClass[lead.classificacao || '']}">${labelClass[lead.classificacao || '']}</button>`
           : '';
@@ -1566,7 +1566,7 @@ body {
         <div class="grid grid-cols-2 gap-2">
           <input type="text" id="leadTelefone" placeholder="Telefone / WhatsApp"
             class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
-          <input type="text" id="leadBairro" placeholder="Cidade ou Bairro"
+          <input type="text" id="leadBairro" placeholder="Cidade"
             class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
         </div>
         <div class="grid grid-cols-2 gap-2">
