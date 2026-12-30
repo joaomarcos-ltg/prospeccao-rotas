@@ -85,6 +85,11 @@ body {
         📂 <span data-i18n="btnImport">Importar CSV</span>
         <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importarCSV(event)" />
       </label>
+
+      <button id="btnNovoCliente" onclick="abrirFormLead()" class="hidden px-2.5 py-1.5 text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
+        ➕ Novo Cliente
+      </button>
+
     </div>
   </header>
 
@@ -327,7 +332,7 @@ body {
     const textosLegais = {
       lgpd: {
         titulo: 'LGPD — Lei Geral de Proteção de Dados',
-        texto: '<p>Em conformidade com a Lei nº 13.709/2018 (LGPD), o aplicativo <b>Prospecção & Rotas</b> da <b>Legião Técnica Group</b> opera com foco em privacidade e minimização de dados.</p><p>Os registros de empresas, anotações e coordenadas de check-in ficam sincronizados em banco de dados seguro em nuvem (Supabase) e em cache local no navegador, não sendo vendidos ou compartilhados com terceiros pela LTG.</p>'
+        texto: '<p>Em conformidade com a Lei nº 13.709/2018 (LGPD), o aplicativo <b>Prospecção & Rotas</b> da <b>Legião Técnica Group</b> opera com foco em privacidade e minimização de dados.</p><p>Os registros de empresas, anotações e coordenadas de check-in ficam sincronizados em banco de dados seguro em nuvem (Supabase) e em cache local no navegador, não sendo vendidos ou compartilhados com terceiros pela LTG.</p><p><b>Sigilo e Propriedade da Carteira de Clientes:</b> Todos os dados comerciais, listas de clientes, rotas, pedidos e registros de estoque inseridos na plataforma pertencem <b>exclusivamente à empresa contratante</b>. A administração técnica do sistema compromete-se, sob rigoroso dever de confidencialidade e em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 – LGPD), a <b>não compartilhar, comercializar, ceder ou utilizar</b> tais informações para terceiros, limitando o acesso estritamente à manutenção técnica, segurança e rotina de backups.</p>'
       },
       termos: {
         titulo: 'Termos de Uso',
@@ -369,6 +374,7 @@ body {
         document.getElementById('painelGestao').classList.add('hidden');
         document.getElementById('badgeAdmin').classList.add('hidden');
         document.getElementById('labelImportarCSV').classList.add('hidden');
+        document.getElementById('btnNovoCliente').classList.add('hidden');
         renderizarTudo();
         return;
       }
@@ -383,6 +389,7 @@ body {
         document.getElementById('painelFiltroSite').classList.remove('hidden');
         document.getElementById('painelGestao').classList.remove('hidden');
         document.getElementById('labelImportarCSV').classList.remove('hidden');
+        document.getElementById('btnNovoCliente').classList.remove('hidden');
         renderizarTudo();
       } else if (tentativa === SENHA_COORD) {
         nivelAcesso = 'coord';
@@ -391,6 +398,7 @@ body {
         document.getElementById('painelFiltroSite').classList.add('hidden');
         document.getElementById('painelGestao').classList.remove('hidden');
         document.getElementById('labelImportarCSV').classList.remove('hidden');
+        document.getElementById('btnNovoCliente').classList.remove('hidden');
         renderizarTudo();
       }
     }
@@ -752,7 +760,45 @@ body {
         <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px;font-size:20px}p{margin:0 0 16px;color:#555;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:8px;vertical-align:top}th{background:#f1f5f9;text-align:left}@media print{.no-print{display:none}}</style></head>
         <body><div class="no-print" style="margin-bottom:16px;"><button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">🖨️ Imprimir / Salvar PDF</button></div>
         <h1>Rota de Visitas — Legião Técnica Group</h1><p>Data: ${hoje} &nbsp;|&nbsp; Total de paradas: ${selecionados.length}</p>
-        <table><thead><tr><th style="width:32px;text-align:center;">#</th><th>Empresa</th><th>Endereço</th><th style="width:120px;">Telefone</th><th>Anotações / Status</th></tr></thead><tbody>${linhas}</tbody></table></body></html>`);
+        <table><thead><tr><th style="width:32px;text-align:center;">#</th><th>Empresa</th><th>Endereço</th><th style="width:120px;">Telefone</th><th>Anotações / Status</th></tr></thead><tbody>${linhas}</tbody></table>
+  <!-- Modal Cadastro / Edição de Cliente (COORD / ADMIN) -->
+  <div id="modalLead" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 id="tituloModalLead" class="text-sm font-bold text-sky-400">➕ Novo Cliente</h2>
+        <button onclick="document.getElementById('modalLead').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+      <div class="p-4 space-y-2.5 text-xs">
+        <input type="hidden" id="leadEditId" />
+        <input type="text" id="leadNome" placeholder="Nome da loja / cliente *"
+          class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+        <input type="text" id="leadEndereco" placeholder="Endereço completo (Rua, nº, Cidade - SP) *"
+          class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="leadTelefone" placeholder="Telefone / WhatsApp"
+            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+          <input type="text" id="leadBairro" placeholder="Cidade ou Bairro"
+            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="leadCategoria" placeholder="Categoria (ex: Conveniência)" value="Conveniência"
+            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+          <select id="leadClassificacao" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white">
+            <option value="1x">🔥 Quente</option>
+            <option value="2x">⚡ Morno</option>
+            <option value="3x">❄️ Frio</option>
+            <option value="">⚪ Sem classificação</option>
+          </select>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="document.getElementById('modalLead').classList.add('hidden')" class="px-3 py-1.5 text-xs bg-slate-800 text-slate-300 rounded-lg">Cancelar</button>
+        <button onclick="salvarLead()" class="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">💾 Salvar Cliente</button>
+      </div>
+    </div>
+  </div>
+
+</body></html>`);
       janela.document.close();
     }
 
@@ -1107,6 +1153,10 @@ body {
                   ${btnBairro}
                   ${btnVendedor}
                   <button onclick="abrirCheckin(${lead.id})" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-semibold transition">📍 Check-in</button>
+                  ${(nivelAcesso === 'coord' || nivelAcesso === 'admin') ? `
+                    <button onclick="event.stopPropagation(); abrirFormLead(${lead.id})" title="Editar cliente" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white text-[10px]">✏️</button>
+                    <button onclick="event.stopPropagation(); excluirLead(${lead.id})" title="Excluir cliente" class="px-1.5 py-0.5 rounded bg-rose-900/60 hover:bg-rose-700 text-rose-200 text-[10px]">🗑️</button>
+                  ` : ''}
                   ${badgeSite}
                 </div>
               </div>
@@ -1440,6 +1490,61 @@ body {
       if (error) return alert('Erro ao excluir produto: ' + error.message);
       await carregarProdutosEPedidos();
       trocarAbaPedido('estoque');
+    }
+
+
+    // ======== CRUD de Clientes (COORD / ADMIN) ========
+    function abrirFormLead(id = null) {
+      const l = id ? leads.find(item => item.id === id) : null;
+      document.getElementById('tituloModalLead').textContent = l ? '✏️ Editar Cliente' : '➕ Novo Cliente';
+      document.getElementById('leadEditId').value = l ? l.id : '';
+      document.getElementById('leadNome').value = l ? (l.nome || '') : '';
+      document.getElementById('leadEndereco').value = l ? (l.endereco || '') : '';
+      document.getElementById('leadTelefone').value = l ? (l.telefone || '') : '';
+      document.getElementById('leadBairro').value = l ? (l.bairro || '') : '';
+      document.getElementById('leadCategoria').value = l ? (l.categoria || 'Conveniência') : 'Conveniência';
+      document.getElementById('leadClassificacao').value = l ? (l.classificacao || '') : '2x';
+      document.getElementById('modalLead').classList.remove('hidden');
+    }
+
+    async function salvarLead() {
+      const idVal = document.getElementById('leadEditId').value;
+      const nome = document.getElementById('leadNome').value.trim();
+      const endereco = document.getElementById('leadEndereco').value.trim();
+      const telefone = document.getElementById('leadTelefone').value.trim();
+      const bairro = document.getElementById('leadBairro').value.trim();
+      const categoria = document.getElementById('leadCategoria').value.trim() || 'Conveniência';
+      const classificacao = document.getElementById('leadClassificacao').value;
+
+      if (!nome || !endereco) return alert('Preencha pelo menos o Nome e o Endereço do cliente.');
+
+      if (idVal) {
+        const { error } = await sb.from('leads')
+          .update({ nome, endereco, telefone, bairro, categoria, classificacao })
+          .eq('id', Number(idVal));
+        if (error) return alert('Erro ao atualizar cliente: ' + error.message);
+      } else {
+        const novoId = Date.now();
+        const { error } = await sb.from('leads')
+          .insert({ id: novoId, nome, endereco, telefone, bairro, categoria, classificacao });
+        if (error) return alert('Erro ao cadastrar cliente: ' + error.message);
+      }
+
+      document.getElementById('modalLead').classList.add('hidden');
+      if (typeof carregarDaNuvem === 'function') {
+        await carregarDaNuvem();
+      } else {
+        location.reload();
+      }
+    }
+
+    async function excluirLead(id) {
+      if (!confirm('Tem certeza que deseja excluir este cliente?')) return;
+      const { error } = await sb.from('leads').delete().eq('id', id);
+      if (error) return alert('Erro ao excluir cliente: ' + error.message);
+      leads = leads.filter(l => l.id !== id);
+      salvarLocal();
+      renderizarTudo();
     }
 
   </script>
