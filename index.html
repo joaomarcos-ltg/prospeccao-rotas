@@ -761,43 +761,6 @@ body {
         <body><div class="no-print" style="margin-bottom:16px;"><button onclick="window.print()" style="padding:8px 16px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">🖨️ Imprimir / Salvar PDF</button></div>
         <h1>Rota de Visitas — Legião Técnica Group</h1><p>Data: ${hoje} &nbsp;|&nbsp; Total de paradas: ${selecionados.length}</p>
         <table><thead><tr><th style="width:32px;text-align:center;">#</th><th>Empresa</th><th>Endereço</th><th style="width:120px;">Telefone</th><th>Anotações / Status</th></tr></thead><tbody>${linhas}</tbody></table>
-  <!-- Modal Cadastro / Edição de Cliente (COORD / ADMIN) -->
-  <div id="modalLead" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 id="tituloModalLead" class="text-sm font-bold text-sky-400">➕ Novo Cliente</h2>
-        <button onclick="document.getElementById('modalLead').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
-      </div>
-      <div class="p-4 space-y-2.5 text-xs">
-        <input type="hidden" id="leadEditId" />
-        <input type="text" id="leadNome" placeholder="Nome da loja / cliente *"
-          class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
-        <input type="text" id="leadEndereco" placeholder="Endereço completo (Rua, nº, Cidade - SP) *"
-          class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
-        <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="leadTelefone" placeholder="Telefone / WhatsApp"
-            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
-          <input type="text" id="leadBairro" placeholder="Cidade ou Bairro"
-            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="leadCategoria" placeholder="Categoria (ex: Conveniência)" value="Conveniência"
-            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
-          <select id="leadClassificacao" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white">
-            <option value="1x">🔥 Quente</option>
-            <option value="2x">⚡ Morno</option>
-            <option value="3x">❄️ Frio</option>
-            <option value="">⚪ Sem classificação</option>
-          </select>
-        </div>
-      </div>
-      <div class="p-3 border-t border-slate-800 flex justify-end gap-2">
-        <button onclick="document.getElementById('modalLead').classList.add('hidden')" class="px-3 py-1.5 text-xs bg-slate-800 text-slate-300 rounded-lg">Cancelar</button>
-        <button onclick="salvarLead()" class="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">💾 Salvar Cliente</button>
-      </div>
-    </div>
-  </div>
-
 </body></html>`);
       janela.document.close();
     }
@@ -1568,6 +1531,44 @@ body {
 
       <div class="p-3 border-t border-slate-800 text-right">
         <button onclick="document.getElementById('modalPedidos').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Modal Cadastro / Edição de Cliente (COORD / ADMIN) -->
+  <div id="modalLead" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 id="tituloModalLead" class="text-sm font-bold text-sky-400">➕ Novo Cliente</h2>
+        <button onclick="document.getElementById('modalLead').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+      <div class="p-4 space-y-2.5 text-xs">
+        <input type="hidden" id="leadEditId" />
+        <input type="text" id="leadNome" placeholder="Nome da loja / cliente *"
+          class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+        <input type="text" id="leadEndereco" placeholder="Endereço completo (Rua, nº, Cidade - SP) *"
+          class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="leadTelefone" placeholder="Telefone / WhatsApp"
+            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+          <input type="text" id="leadBairro" placeholder="Cidade ou Bairro"
+            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="leadCategoria" placeholder="Categoria (ex: Conveniência)" value="Conveniência"
+            class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white" />
+          <select id="leadClassificacao" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-white">
+            <option value="1x">🔥 Quente</option>
+            <option value="2x">⚡ Morno</option>
+            <option value="3x">❄️ Frio</option>
+            <option value="">⚪ Sem classificação</option>
+          </select>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="document.getElementById('modalLead').classList.add('hidden')" class="px-3 py-1.5 text-xs bg-slate-800 text-slate-300 rounded-lg">Cancelar</button>
+        <button onclick="salvarLead()" class="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">💾 Salvar Cliente</button>
       </div>
     </div>
   </div>
