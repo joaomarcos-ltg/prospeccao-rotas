@@ -1481,15 +1481,29 @@ body {
 
       if (!nome || !endereco) return alert('Preencha pelo menos o Nome e o Endereço do cliente.');
 
+      // Busca coordenadas reais do endereço (evita cair em 0,0 na África)
+      let lat = -21.6749;
+      let lng = -49.7429;
+      let geocodificado = false;
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(endereco)}`);
+        const data = await resp.json();
+        if (data && data.length > 0) {
+          lat = parseFloat(data[0].lat);
+          lng = parseFloat(data[0].lon);
+          geocodificado = true;
+        }
+      } catch (err) {}
+
       if (idVal) {
         const { error } = await sb.from('leads')
-          .update({ nome, endereco, telefone, bairro, categoria, classificacao })
+          .update({ nome, endereco, telefone, bairro, categoria, classificacao, lat, lng, geocodificado })
           .eq('id', Number(idVal));
         if (error) return alert('Erro ao atualizar cliente: ' + error.message);
       } else {
         const novoId = Date.now();
         const { error } = await sb.from('leads')
-          .insert({ id: novoId, nome, endereco, telefone, bairro, categoria, classificacao });
+          .insert({ id: novoId, nome, endereco, telefone, bairro, categoria, classificacao, lat, lng, geocodificado });
         if (error) return alert('Erro ao cadastrar cliente: ' + error.message);
       }
 
