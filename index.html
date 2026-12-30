@@ -74,6 +74,10 @@ body {
         📖 <span data-i18n="navManual">Manual</span>
       </button>
 
+      <button onclick="abrirModalPedidos()" class="px-2.5 py-1.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition">
+        📦 Estoque &amp; Pedidos
+      </button>
+
       <button id="btnGeocoding" onclick="geocodificarTodos()" class="hidden px-2.5 py-1.5 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition">
         🛰️ <span data-i18n="btnGeo">Localizar Endereços</span>
       </button>
@@ -140,10 +144,10 @@ body {
               <option value="sem_bairro">⚪ Sem bairro</option>
             </select>
             <select id="filtroClassificacao" onchange="renderizarTudo()" class="py-1.5 px-2 text-[11px] bg-slate-800 text-slate-200 border border-slate-700 rounded-md focus:outline-none focus:border-amber-500">
-              <option value="todos">🏷️ Todas (1x/2x/3x)</option>
-              <option value="1x">🔥 1x — Quente</option>
-              <option value="2x">⚡ 2x — Morno</option>
-              <option value="3x">❄️ 3x — Frio</option>
+              <option value="todos">🏷️ Todas as Temperaturas</option>
+              <option value="1x">🔥 Quente</option>
+              <option value="2x">⚡ Morno</option>
+              <option value="3x">❄️ Frio</option>
               <option value="sem">⚪ Sem classificação</option>
             </select>
           </div>
@@ -1054,6 +1058,13 @@ body {
         '': 'bg-slate-800 text-slate-400 border-slate-700'
       };
 
+      const labelClass = {
+        '1x': '🔥 Quente',
+        '2x': '⚡ Morno',
+        '3x': '❄️ Frio',
+        '': '—'
+      };
+
       lista.innerHTML = filtrados.map((lead, idx) => {
         const n = idx + 1;
         const badgeSite = ehAdmin
@@ -1068,7 +1079,7 @@ body {
           ? `<button onclick="editarBairro(${lead.id})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">🏘️ ${lead.bairro || 'Bairro'}</button>`
           : (lead.bairro ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">🏘️ ${lead.bairro}</span>` : '');
         const btnClass = ehGestor
-          ? `<button onclick="alternarClassificacao(${lead.id})" title="Clique para alternar 1x / 2x / 3x" class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${corClass[lead.classificacao || '']}">${lead.classificacao ? lead.classificacao.toUpperCase() : '—'}</button>`
+          ? `<button onclick="alternarClassificacao(${lead.id})" title="Clique para alternar 1x / 2x / 3x" class="text-[10px] px-1.5 py-0.5 rounded border font-bold ${corClass[lead.classificacao || '']}">${labelClass[lead.classificacao || '']}</button>`
           : '';
         const badgeIndicacao = lead.indicadoPor
           ? `<button onclick="${ehGestor ? `toggleCashback(${lead.id})` : ''}" class="text-[10px] px-1.5 py-0.5 rounded border ${lead.cashbackPago ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">🤝 ${lead.indicadoPor} • ${lead.cashbackPago ? '10% Pago' : '10% Pend.'}</button>`
@@ -1180,6 +1191,179 @@ body {
       }
     });
 
+// ======== Módulo Estoque & Pedidos (Catálogo + Baixa + Escritório) ========
+    let produtos = [];
+    let pedidos = [];
+    let abaPedidoAtual = 'novo';
+
+    async function carregarProdutosEPedidos() {
+      const { data: prods } = await sb.from('produtos').select('*').order('id', { ascending: true });
+      if (prods) produtos = prods;
+      const { data: peds } = await sb.from('pedidos').select('*').order('id', { ascending: false });
+      if (peds) pedidos = peds;
+    }
+
+    async function abrirModalPedidos() {
+      await carregarProdutosEPedidos();
+      document.getElementById('modalPedidos').classList.remove('hidden');
+      trocarAbaPedido(abaPedidoAtual);
+    }
+
+    function trocarAbaPedido(aba) {
+      abaPedidoAtual = aba;
+      const estiloAtivo = 'flex-1 py-2.5 text-emerald-400 border-b-2 border-emerald-400';
+      const estiloInativo = 'flex-1 py-2.5 text-slate-400 hover:text-white';
+      document.getElementById('tabNovoPedido').className = aba === 'novo' ? estiloAtivo : estiloInativo;
+      document.getElementById('tabEstoque').className = aba === 'estoque' ? estiloAtivo : estiloInativo;
+      document.getElementById('tabEscritorio').className = aba === 'escritorio' ? estiloAtivo : estiloInativo;
+
+      const box = document.getElementById('conteudoPedidos');
+
+      if (aba === 'novo') {
+        const opcoesClientes = leads.map(l => `<option value="${l.id}">${l.nome}</option>`).join('');
+        const cardsProdutos = produtos.map(p => `
+          <div class="flex items-center gap-3 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+            <img src="${p.foto_url || 'ltg-logo.png'}" class="w-12 h-12 rounded-md object-cover shrink-0 bg-slate-950" />
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-white truncate">${p.nome}</p>
+              <p class="text-[11px] text-emerald-400 font-semibold">R$ ${Number(p.preco).toFixed(2)} • <span class="text-amber-300">Disp: ${p.estoque_atual} un</span></p>
+            </div>
+            <input type="number" min="0" max="${p.estoque_atual}" value="0" id="qtd-prod-${p.id}"
+              class="w-16 bg-slate-950 border border-slate-600 rounded-md px-2 py-1 text-center text-white font-bold" />
+          </div>
+        `).join('');
+
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Cliente *</label>
+              <select id="pedidoLeadId" class="w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-white">
+                <option value="">Selecione um cliente...</option>
+                ${opcoesClientes}
+              </select>
+            </div>
+            <div class="space-y-2">${cardsProdutos || '<p class="text-slate-500">Nenhum produto cadastrado no Supabase.</p>'}</div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+              <select id="pedidoPagamento" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-1.5 text-white">
+                <option value="Pix">Pix</option>
+                <option value="Boleto">Boleto</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Cartão">Cartão</option>
+              </select>
+              <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
+                <input type="checkbox" id="pedidoNF" class="accent-emerald-500 w-4 h-4" />
+                <span>Emitir Nota Fiscal (NF)</span>
+              </label>
+            </div>
+            <button onclick="lancarPedido()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-lg transition">
+              ✅ Enviar Pedido para o Escritório
+            </button>
+          </div>`;
+      }
+
+      if (aba === 'estoque') {
+        box.innerHTML = produtos.map(p => `
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-800/60 border border-slate-700">
+            <div class="flex items-center gap-2.5">
+              <img src="${p.foto_url || 'ltg-logo.png'}" class="w-10 h-10 rounded object-cover" />
+              <div>
+                <p class="font-bold text-white">${p.nome}</p>
+                <p class="text-[11px] text-slate-400">${p.categoria} • R$ ${Number(p.preco).toFixed(2)}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-md font-black ${p.estoque_atual > 5 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+              ${p.estoque_atual} un
+            </span>
+          </div>`).join('') || '<p class="text-slate-500">Sem produtos cadastrados.</p>';
+      }
+
+      if (aba === 'escritorio') {
+        box.innerHTML = pedidos.map(ped => {
+          const itensTxt = (ped.itens_json || []).map(i => `${i.qtd}x ${i.nome}`).join(', ');
+          const corStatus = ped.status === 'FATURADO' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300';
+          return `
+            <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <p class="font-bold text-white">#${ped.id} — ${ped.lead_nome || 'Cliente'}</p>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${corStatus}">${ped.status}</span>
+              </div>
+              <p class="text-slate-300">${itensTxt}</p>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-700/70">
+                <span>👤 ${ped.vendedor || 'Vendedor'} • ${ped.forma_pagamento} ${ped.nota_fiscal ? '• <b>c/ NF</b>' : ''}</span>
+                <span class="text-emerald-400 font-black">R$ ${Number(ped.total).toFixed(2)}</span>
+              </div>
+              ${ped.status !== 'FATURADO' ? `<button onclick="marcarPedidoFaturado(${ped.id})" class="mt-1 px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold">Marcar como Faturado</button>` : ''}
+            </div>`;
+        }).join('') || '<p class="text-slate-500 text-center py-6">Nenhum pedido lançado ainda.</p>';
+      }
+    }
+
+    async function lancarPedido() {
+      const leadId = document.getElementById('pedidoLeadId').value;
+      if (!leadId) return alert('Selecione um cliente para o pedido.');
+      const cliente = leads.find(l => String(l.id) === String(leadId));
+
+      const itens = [];
+      let total = 0;
+      for (const p of produtos) {
+        const qtd = parseInt(document.getElementById(`qtd-prod-${p.id}`)?.value || '0', 10);
+        if (qtd > 0) {
+          itens.push({ id: p.id, nome: p.nome, qtd, preco: Number(p.preco) });
+          total += qtd * Number(p.preco);
+          p.estoque_atual = Math.max(0, p.estoque_atual - qtd);
+          await sb.from('produtos').update({ estoque_atual: p.estoque_atual }).eq('id', p.id);
+        }
+      }
+      if (!itens.length) return alert('Informe a quantidade de pelo menos 1 produto.');
+
+      const novoPedido = {
+        id: Date.now(),
+        lead_id: Number(leadId),
+        lead_nome: cliente ? cliente.nome : 'Cliente',
+        vendedor: vendedorUrl || (nivelAcesso === 'admin' ? 'Admin' : 'Equipe'),
+        itens_json: itens,
+        total,
+        forma_pagamento: document.getElementById('pedidoPagamento').value,
+        nota_fiscal: document.getElementById('pedidoNF').checked,
+        status: 'PENDENTE',
+        data_hora: new Date().toLocaleString('pt-BR')
+      };
+
+      await sb.from('pedidos').insert(novoPedido);
+      alert(`Pedido enviado para o escritório! Total: R$ ${total.toFixed(2)}`);
+      await abrirModalPedidos();
+      trocarAbaPedido('escritorio');
+    }
+
+    async function marcarPedidoFaturado(id) {
+      await sb.from('pedidos').update({ status: 'FATURADO' }).eq('id', id);
+      await abrirModalPedidos();
+    }
+
   </script>
+
+<!-- Modal Estoque & Pedidos (Tabacaria / Distribuição) -->
+  <div id="modalPedidos" class="hidden fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-emerald-400">📦 Estoque &amp; Pedidos — Conferência</h2>
+        <button onclick="document.getElementById('modalPedidos').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+
+      <!-- Abas -->
+      <div class="flex border-b border-slate-800 bg-slate-950/60 text-xs font-bold">
+        <button onclick="trocarAbaPedido('novo')" id="tabNovoPedido" class="flex-1 py-2.5 text-emerald-400 border-b-2 border-emerald-400">➕ Novo Pedido</button>
+        <button onclick="trocarAbaPedido('estoque')" id="tabEstoque" class="flex-1 py-2.5 text-slate-400 hover:text-white">📋 Estoque</button>
+        <button onclick="trocarAbaPedido('escritorio')" id="tabEscritorio" class="flex-1 py-2.5 text-slate-400 hover:text-white">🏢 Escritório (Pedidos)</button>
+      </div>
+
+      <div id="conteudoPedidos" class="p-4 space-y-3 max-h-[65vh] overflow-y-auto text-xs"></div>
+
+      <div class="p-3 border-t border-slate-800 text-right">
+        <button onclick="document.getElementById('modalPedidos').classList.add('hidden')" class="px-4 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg">Fechar</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
