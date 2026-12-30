@@ -739,7 +739,11 @@ body {
         if (l.telefone && l.telefone !== 'Sem telefone') msg += `📞 ${l.telefone}\n`;
         msg += `\n`;
       });
-      msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n📍 *Registrar Check-in:* ${window.location.href}`;
+      const filtroVend = (nivelAcesso === 'admin' || nivelAcesso === 'coord') ? document.getElementById('filtroVendedor').value : '';
+      const vendUnico = (filtroVend && filtroVend !== 'todos' && filtroVend !== 'sem_vendedor') ? filtroVend : vendedorUrl;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const linkCheckin = vendUnico ? `${baseUrl}?v=${encodeURIComponent(vendUnico)}` : window.location.href;
+      msg += `🗺️ *Abrir rota no Google Maps:*\n${linkMaps}\n\n📍 *Registrar Check-in:* ${linkCheckin}`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
