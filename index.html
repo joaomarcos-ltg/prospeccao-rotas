@@ -1197,10 +1197,21 @@ body {
     let abaPedidoAtual = 'novo';
 
     async function carregarProdutosEPedidos() {
-      const { data: prods } = await sb.from('produtos').select('*').order('id', { ascending: true });
-      if (prods) produtos = prods;
-      const { data: peds } = await sb.from('pedidos').select('*').order('id', { ascending: false });
-      if (peds) pedidos = peds;
+      const { data: prods, error: errProds } = await sb.from('produtos').select('*').order('id', { ascending: true });
+      if (errProds) {
+        alert('Erro ao carregar produtos: ' + errProds.message);
+        console.error('Erro produtos:', errProds);
+      } else if (prods) {
+        produtos = prods;
+      }
+
+      const { data: peds, error: errPeds } = await sb.from('pedidos').select('*').order('id', { ascending: false });
+      if (errPeds) {
+        alert('Erro ao carregar pedidos: ' + errPeds.message);
+        console.error('Erro pedidos:', errPeds);
+      } else if (peds) {
+        pedidos = peds;
+      }
     }
 
     async function abrirModalPedidos() {
@@ -1262,19 +1273,32 @@ body {
       }
 
       if (aba === 'estoque') {
-        box.innerHTML = produtos.map(p => `
-          <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-800/60 border border-slate-700">
-            <div class="flex items-center gap-2.5">
-              <img src="${p.foto_url || 'ltg-logo.png'}" class="w-10 h-10 rounded object-cover" />
-              <div>
-                <p class="font-bold text-white">${p.nome}</p>
-                <p class="text-[11px] text-slate-400">${p.categoria} • R$ ${Number(p.preco).toFixed(2)}</p>
+        const podeEditar = (nivelAcesso === 'coord' || nivelAcesso === 'admin');
+        const btnNovo = podeEditar
+          ? `<button onclick="abrirFormProduto()" class="w-full py-2 mb-3 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg transition">➕ Cadastrar Novo Produto</button>`
+          : '';
+
+        const lista = produtos.map(p => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-800/60 border border-slate-700">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${p.foto_url || 'ltg-logo.png'}" class="w-11 h-11 rounded object-cover shrink-0 bg-slate-950" />
+              <div class="min-w-0">
+                <p class="font-bold text-white truncate">${p.nome}</p>
+                <p class="text-[11px] text-slate-400">${p.categoria || 'Tabacaria'} • R$ ${Number(p.preco).toFixed(2)}</p>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-md font-black ${p.estoque_atual > 5 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
-              ${p.estoque_atual} un
-            </span>
-          </div>`).join('') || '<p class="text-slate-500">Sem produtos cadastrados.</p>';
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-1 rounded-md font-black ${p.estoque_atual > 5 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                ${p.estoque_atual} un
+              </span>
+              ${podeEditar ? `
+                <button onclick="abrirFormProduto(${p.id})" title="Editar" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white text-[11px]">✏️</button>
+                <button onclick="excluirProduto(${p.id})" title="Excluir" class="px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-700 text-rose-200 text-[11px]">🗑️</button>
+              ` : ''}
+            </div>
+          </div>`).join('') || '<p class="text-slate-500 text-center py-4">Sem produtos cadastrados.</p>';
+
+        box.innerHTML = `${btnNovo}<div id="areaFormProduto" class="hidden mb-3"></div><div class="space-y-2">${lista}</div>`;
       }
 
       if (aba === 'escritorio') {
@@ -1338,6 +1362,84 @@ body {
     async function marcarPedidoFaturado(id) {
       await sb.from('pedidos').update({ status: 'FATURADO' }).eq('id', id);
       await abrirModalPedidos();
+    }
+
+// ======== Gestão de Produtos (COORD / ADMIN) com Upload no Supabase Storage ========
+    function abrirFormProduto(id = null) {
+      const p = id ? produtos.find(item => item.id === id) : null;
+      const area = document.getElementById('areaFormProduto');
+      area.classList.remove('hidden');
+      area.innerHTML = `
+        <div class="p-3 rounded-lg bg-slate-950 border border-sky-700/60 space-y-2.5">
+          <p class="font-bold text-sky-400 text-xs">${p ? '✏️ Editar Produto' : '➕ Novo Produto'}</p>
+          <input type="hidden" id="prodEditId" value="${p ? p.id : ''}" />
+          <input type="hidden" id="prodFotoAtual" value="${p ? (p.foto_url || '') : ''}" />
+          <input type="text" id="prodNome" placeholder="Nome do produto *" value="${p ? p.nome : ''}"
+            class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white" />
+          <div class="grid grid-cols-3 gap-2">
+            <input type="text" id="prodCategoria" placeholder="Categoria" value="${p ? (p.categoria || '') : 'Tabacaria'}"
+              class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-white" />
+            <input type="number" step="0.01" id="prodPreco" placeholder="Preço (R$)" value="${p ? p.preco : ''}"
+              class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-white" />
+            <input type="number" id="prodEstoque" placeholder="Estoque" value="${p ? p.estoque_atual : ''}"
+              class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Foto do produto (opcional — sobe direto para o Supabase)</label>
+            <input type="file" id="prodFotoFile" accept="image/*"
+              class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-sky-700 file:text-white file:font-bold" />
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button onclick="document.getElementById('areaFormProduto').classList.add('hidden')" class="px-3 py-1 rounded bg-slate-800 text-slate-300">Cancelar</button>
+            <button onclick="salvarProduto()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold">💾 Salvar</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function salvarProduto() {
+      const idVal = document.getElementById('prodEditId').value;
+      const nome = document.getElementById('prodNome').value.trim();
+      const categoria = document.getElementById('prodCategoria').value.trim() || 'Tabacaria';
+      const preco = parseFloat(document.getElementById('prodPreco').value || '0');
+      const estoque_atual = parseInt(document.getElementById('prodEstoque').value || '0', 10);
+      let foto_url = document.getElementById('prodFotoAtual').value;
+
+      if (!nome) return alert('Informe o nome do produto.');
+
+      // Upload da foto para o bucket 'produtos' no Supabase Storage, se selecionou arquivo
+      const fileInput = document.getElementById('prodFotoFile');
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const file = fileInput.files[0];
+        const ext = file.name.split('.').pop().toLowerCase();
+        const fileName = `prod_${Date.now()}.${ext}`;
+        const { error: uploadErr } = await sb.storage.from('produtos').upload(fileName, file, { upsert: true });
+        if (uploadErr) {
+          return alert('Erro ao enviar foto: ' + uploadErr.message);
+        }
+        const { data: pubData } = sb.storage.from('produtos').getPublicUrl(fileName);
+        foto_url = pubData.publicUrl;
+      }
+
+      if (idVal) {
+        const { error } = await sb.from('produtos').update({ nome, categoria, preco, estoque_atual, foto_url }).eq('id', Number(idVal));
+        if (error) return alert('Erro ao atualizar produto: ' + error.message);
+      } else {
+        const novoId = Date.now();
+        const { error } = await sb.from('produtos').insert({ id: novoId, nome, categoria, preco, estoque_atual, foto_url, ativo: true });
+        if (error) return alert('Erro ao cadastrar produto: ' + error.message);
+      }
+
+      await carregarProdutosEPedidos();
+      trocarAbaPedido('estoque');
+    }
+
+    async function excluirProduto(id) {
+      if (!confirm('Tem certeza que deseja excluir este produto?')) return;
+      const { error } = await sb.from('produtos').delete().eq('id', id);
+      if (error) return alert('Erro ao excluir produto: ' + error.message);
+      await carregarProdutosEPedidos();
+      trocarAbaPedido('estoque');
     }
 
   </script>
